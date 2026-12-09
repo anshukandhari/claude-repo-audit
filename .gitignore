@@ -1,2 +1,4 @@
 .DS_Store
 .repo-audit/
+__pycache__/
+*.pyc
