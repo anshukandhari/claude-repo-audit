@@ -2,7 +2,7 @@
   "name": "claude-repo-audit",
   "description": "Claude Code plugin marketplace: repo-audit audits a whole repository, plans the fixes and opens pull requests",
   "owner": {
-    "name": "Your company"
+    "name": "Anshu Kandhari"
   },
   "plugins": [
     {

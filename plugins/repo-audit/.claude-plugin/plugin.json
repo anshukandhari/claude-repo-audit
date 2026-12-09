@@ -3,7 +3,7 @@
   "displayName": "Repo Audit",
   "version": "1.0.0",
   "description": "Audit a whole repository through seven lenses, verify every finding, plan the fixes, then fix them test-first and open pull requests. Start with /repo-audit:run",
-  "author": { "name": "Your company" },
+  "author": { "name": "Anshu Kandhari" },
   "userConfig": {
     "model_preset": {
       "type": "string",
