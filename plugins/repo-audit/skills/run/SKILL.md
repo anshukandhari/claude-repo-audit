@@ -14,6 +14,7 @@ Settings for this run (the user changes them with `/plugin configure repo-audit`
 - Agents at once: `${user_config.parallel_agents}`
 - Maximum agents per run: `${user_config.max_agents}`
 - Fix pull requests per run: `${user_config.pr_cap}`
+- Fixes at once: `${user_config.fix_parallel}`
 - Approval before fixing: `${user_config.approval}`
 
 Model presets (deep / verify / review / mech):
@@ -35,9 +36,9 @@ Read STATE if it exists and branch on its `stage`. Never wipe anything on these 
 | stage | What it means | Do |
 |---|---|---|
 | (no STATE) | No audit here yet | Step 1 |
-| `planning` | Planning was interrupted | Say so. Relaunch `/repo-audit:plan` with the args stored in STATE, unchanged: finished agents are not repeated. Then Step 4 |
+| `planning` | Planning was interrupted | Say so. Relaunch `/repo-audit:plan` with the args stored in STATE, unchanged except `parallel`, which takes the current "Agents at once" setting: finished agents are not repeated. If the other settings now differ from the stored ones, say in one sentence that they apply to the next new audit. Then Step 4 |
 | `planned` | The plan is ready, waiting for approval | Step 4, asking only unanswered decisions |
-| `executing` | Fixing was interrupted | Say so. Relaunch `/repo-audit:execute` with the args stored in STATE, unchanged. Then Step 6 |
+| `executing` | Fixing was interrupted | Say so. Relaunch `/repo-audit:execute` with the args stored in STATE, unchanged except `parallel` and `fixParallel`, which take the current "Agents at once" and "Fixes at once" settings. Then Step 6 |
 | `done` | A run finished | See "Continuing after a finished run" |
 
 ## Step 1: Prepare a new audit (no questions yet)
@@ -109,7 +110,7 @@ Build the args:
 
 ```
 { auditDir: AUDIT, repoRoot: REPO, defaultBranch: <default>, date: DATE,
-  models: { deep, verify, review, mech }, parallel: <agents at once>,
+  models: { deep, verify, review, mech }, parallel: <agents at once>, fixParallel: <fixes at once>,
   themes: [ { id, title, sensitive, deletionOnly, needsPlan } for each approved theme ],
   queued: [ ids of fix themes not run this time ],
   owners: <the owners answer, or omitted>,

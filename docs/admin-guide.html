@@ -128,7 +128,7 @@ h1{font-size:clamp(2rem,5vw,3rem)}
     </div>
     <div class="step c">
       <h3>4 · Fixing runs <span>you can leave</span></h3>
-      <p>Each approved plan is carried out in its own working copy, tests first, and checked by a second agent. Three fixes at a time, at most 8 pull requests per run; the rest stay queued.</p>
+      <p>Each approved plan is carried out in its own working copy, tests first, and checked by a second agent. Three fixes at a time by default, at most 30 pull requests per run; the rest stay queued.</p>
     </div>
     <div class="step">
       <h3>5 · Merge <span>on GitHub</span></h3>
@@ -280,12 +280,14 @@ Time since start: 1 h 35 min
   <div class="tw"><table>
     <thead><tr><th>Other settings</th><th>Default</th><th>What it changes</th></tr></thead>
     <tbody>
-      <tr><td>Agents at once</td><td>8</td><td>Lower is gentler on the server and reaches the usage limit later. Total usage stays the same.</td></tr>
-      <tr><td>Maximum agents per run</td><td>600</td><td>On a big repo, risky and busy code goes first and the rest waits for the next run.</td></tr>
-      <tr><td>Fix pull requests per run</td><td>8</td><td>Keeps the pile of open pull requests small enough to merge. Fixes always run three at a time, and test runs take turns.</td></tr>
+      <tr><td>Agents at once</td><td>16 (max 32)</td><td>The main speed setting. Lower is gentler on the server and reaches the usage limit later. Total usage stays the same. Above 16 needs Claude Code's own ceiling raised (<code>CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS</code>).</td></tr>
+      <tr><td>Maximum agents per run</td><td>600 (max 950)</td><td>On a big repo, risky and busy code goes first and the rest waits for the next run.</td></tr>
+      <tr><td>Fix pull requests per run</td><td>30 (max 60)</td><td>How many fix pull requests one run may open. The rest stay queued for the next run.</td></tr>
+      <tr><td>Fixes at once</td><td>3 (max 6)</td><td>Each fix runs the full test suite, and test runs take turns. Raise it only if your tests can run side by side.</td></tr>
       <tr><td>Approval before fixing</td><td>ask</td><td>"policy" skips the approval dialogs and goes straight from planning to fixing.</td></tr>
     </tbody>
   </table></div>
+  <p class="note">A stopped run that is continued keeps its starting settings, except "Agents at once" and "Fixes at once", which take your current values.</p>
 </section>
 
 

@@ -1,24 +1,30 @@
 {
   "name": "repo-audit",
   "displayName": "Repo Audit",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Audit a whole repository through seven lenses, verify every finding, plan the fixes, then fix them test-first and open pull requests. Start with /repo-audit:run",
-  "author": { "name": "Anshu Kandhari" },
+  "author": {
+    "name": "Anshu Kandhari"
+  },
   "userConfig": {
     "model_preset": {
       "type": "string",
       "title": "Model preset",
       "description": "balanced: Fable plans, Opus verifies, Sonnet reviews and fixes. quality: Opus also reviews and fixes. economy: no Fable.",
-      "options": ["balanced", "quality", "economy"],
+      "options": [
+        "balanced",
+        "quality",
+        "economy"
+      ],
       "default": "balanced"
     },
     "parallel_agents": {
       "type": "number",
       "title": "Agents at once",
-      "description": "How many agents run at the same time. Lower is gentler on the machine and reaches the usage limit later. Total usage is the same.",
-      "default": 8,
+      "description": "How many agents run at the same time. Claude Code itself allows 16 at once unless CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS is raised, so values above 16 only help after raising it. Lower is gentler on the machine and reaches the usage limit later. Total usage is the same. A new value also applies when a stopped run is continued.",
+      "default": 16,
       "min": 1,
-      "max": 16
+      "max": 32
     },
     "max_agents": {
       "type": "number",
@@ -32,15 +38,26 @@
       "type": "number",
       "title": "Fix pull requests per run",
       "description": "How many fix pull requests one run may open. The rest stay queued for the next run.",
-      "default": 8,
+      "default": 30,
       "min": 1,
-      "max": 20
+      "max": 60
+    },
+    "fix_parallel": {
+      "type": "number",
+      "title": "Fixes at once",
+      "description": "How many fixes run at the same time in the fixing stage. Each fix runs the full test suite; raise it only if your tests can run side by side (no shared local database or fixed ports). A new value also applies when a stopped run is continued.",
+      "default": 3,
+      "min": 1,
+      "max": 6
     },
     "approval": {
       "type": "string",
       "title": "Approval before fixing",
       "description": "ask: show the plans and wait for approval before any fix. policy: go straight from planning to fixing using the policy rules.",
-      "options": ["ask", "policy"],
+      "options": [
+        "ask",
+        "policy"
+      ],
       "default": "ask"
     }
   }

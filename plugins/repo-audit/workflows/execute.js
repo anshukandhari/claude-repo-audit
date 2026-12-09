@@ -20,9 +20,9 @@ const TMP = `${DIR}/.repo-audit`
 const WT = `${A.repoRoot}/.claude/worktrees`
 const BASE = `origin/${A.defaultBranch}`
 const M = A.models
-const P = Math.max(1, Math.min(16, Number(A.parallel) || 8))
+const P = Math.max(1, Math.min(32, Number(A.parallel) || 16))
 // fixes run fewer at a time: each one runs the test suite on this machine
-const FIX_P = Math.min(P, 3)
+const FIX_P = Math.min(P, Math.max(1, Math.min(6, Number(A.fixParallel) || 3)))
 const LOCK = `${A.repoRoot}/.claude/worktrees/.ra-test.lock`
 const themes = Array.isArray(A.themes) ? A.themes : []
 

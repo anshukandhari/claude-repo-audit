@@ -2,6 +2,12 @@
 
 Audits a whole repository through seven lenses, has a second agent try to disprove every finding, plans the fixes, and after one approval fixes them test-first and opens pull requests. It never merges anything and never touches your own checkout: it works in separate working copies under `.claude/worktrees/`.
 
+Install in one step (Claude Code 2.1.275 or later):
+
+```
+/plugin install repo-audit --marketplace anshukandhari/claude-repo-audit
+```
+
 ## The run
 
 1. **Questions** (2 minutes, dialogs): scope, whether to review the screens in a browser.
@@ -69,12 +75,15 @@ Change them with `/plugin configure repo-audit`.
 | Setting | Default | Meaning |
 |---|---|---|
 | Model preset | balanced | Which models do which work (below) |
-| Agents at once | 8 | Lower is gentler on the machine and reaches the usage limit later. Total usage is the same |
+| Agents at once | 16 (max 32) | The main speed setting. Lower is gentler on the machine and reaches the usage limit later. Total usage is the same |
 | Maximum agents per run | 600 | If the repo needs more, risky and busy code goes first and the rest waits. Raise it (up to 950) for large repos |
-| Fix pull requests per run | 8 | The rest stay queued; run again after merging |
+| Fix pull requests per run | 30 (max 60) | The rest stay queued; run again after merging |
+| Fixes at once | 3 (max 6) | Fixes running at the same time. Each runs the full test suite, so raise it only if your tests can run side by side |
 | Approval before fixing | ask | `policy` skips the approval dialogs and follows the policy rules |
 
-Claude Code has its own ceiling on agents at once (16, or fewer on a small machine). To change that ceiling, set `CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS`.
+Claude Code has its own ceiling on agents at once (16, or fewer on a small machine). Values above 16 only help after raising that ceiling with `CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS`.
+
+When a stopped run is continued, it keeps the settings it started with, except "Agents at once" and "Fixes at once", which take your current values. Other changes apply to the next new audit.
 
 ## Model guide
 
@@ -106,7 +115,7 @@ Two rules hold in every preset: the model that checks a fix is at least as stron
 
 Auto mode alone may not be enough. Claude Code does not treat a workflow's instructions as your own request when auto mode judges an agent's action, so pushes and pull requests could be refused or wait for approval. At the start of a run the plugin therefore offers to pre-approve a short list of commands for that repository on that machine (`reference/permissions.json`: pushing to its own `repo-audit/` branches, opening pull requests and issues, installing tools). It writes them to `.claude/settings.local.json`. Whether this list is complete is one of the things the first one-folder trial shows.
 
-Fixes run three at a time, and full test runs take turns, so working copies do not fight over one local database or port.
+Fixes run three at a time by default ("Fixes at once"), and full test runs take turns, so working copies do not fight over one local database or port.
 
 ## What everyone on the repository can read
 

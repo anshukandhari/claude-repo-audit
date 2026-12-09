@@ -19,9 +19,9 @@ const DIR = A.auditDir
 const OUT = `${DIR}/docs/audit`
 const TMP = `${DIR}/.repo-audit`
 const M = A.models
-const P = Math.max(1, Math.min(16, Number(A.parallel) || 8))
+const P = Math.max(1, Math.min(32, Number(A.parallel) || 16))
 const BUDGET = Math.max(50, Math.min(950, Number(A.maxAgents) || 600))
-const PR_CAP = Math.max(1, Number(A.prCap) || 8)
+const PR_CAP = Math.max(1, Math.min(60, Number(A.prCap) || 30))
 let used = 0
 
 const RULES = `
