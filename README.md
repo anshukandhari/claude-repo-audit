@@ -1,11 +1,10 @@
 # claude-repo-audit
 
-A private Claude Code plugin marketplace. It holds one plugin, **repo-audit**: audit a whole repository, plan the fixes, then fix them test-first and open pull requests.
+A Claude Code plugin marketplace. It holds one plugin, **repo-audit**: audit a whole repository, plan the fixes, then fix them test-first and open pull requests.
 
 ## Install it (once, by an admin)
 
-1. This repository, `anshukandhari/claude-repo-audit`, is private: give each person or machine that installs the plugin read access to it.
-2. Add it to your Claude Code managed settings, next to the plugins you already enable there:
+1. Add it to your Claude Code managed settings, next to the plugins you already enable there:
 
 ```json
 {
@@ -18,7 +17,7 @@ A private Claude Code plugin marketplace. It holds one plugin, **repo-audit**: a
 }
 ```
 
-Every machine that reads the managed settings, dev servers included, then has the plugin. Each machine needs git access to the private repository (an SSH key or an HTTPS login that can read it).
+Every machine that reads the managed settings, dev servers included, then has the plugin. The repository is public, so no extra access setup is needed.
 
 To try it on one machine first, inside Claude Code:
 
