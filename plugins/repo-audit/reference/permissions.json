@@ -1,0 +1,26 @@
+{
+  "why": "A workflow's instructions do not count as the user's own request when auto mode judges an agent's action, so these commands may otherwise be refused or wait for approval while nobody is watching. The run skill offers to add them to .claude/settings.local.json of the repository, for this machine only.",
+  "allow": [
+    "Bash(git fetch *)",
+    "Bash(git worktree *)",
+    "Bash(git -C * worktree *)",
+    "Bash(git -C * fetch *)",
+    "Bash(git push -u origin repo-audit/*)",
+    "Bash(gh pr create *)",
+    "Bash(gh pr list *)",
+    "Bash(gh pr view *)",
+    "Bash(gh pr checks *)",
+    "Bash(gh issue create *)",
+    "Bash(gh issue edit *)",
+    "Bash(gh issue list *)",
+    "Bash(gh label create *)",
+    "Bash(pip install *)",
+    "Bash(pipx install *)",
+    "Bash(npm install*)",
+    "Bash(npm ci*)",
+    "Bash(npx *)"
+  ],
+  "allow_only_if_auto_merge_approved": [
+    "Bash(gh pr merge --squash*)"
+  ]
+}

@@ -1,0 +1,141 @@
+# repo-audit
+
+Audits a whole repository through seven lenses, has a second agent try to disprove every finding, plans the fixes, and after one approval fixes them test-first and opens pull requests. It never merges anything and never touches your own checkout: it works in separate working copies under `.claude/worktrees/`.
+
+## The run
+
+1. **Questions** (2 minutes, dialogs): scope, whether to review the screens in a browser.
+2. **Planning** (hours, unattended, read-only): scanners, test baseline, CLAUDE.md check, map and module cards, lens reviews, blind refutation, triage by fixed rules, fix plans, scorecard, report.
+3. **Approval** (dialogs): leaked keys, the corrected CLAUDE.md, which fix plans to run, architecture and UI proposals.
+4. **Fixing** (hours, unattended): each approved plan in its own working copy: tests that pin today's behaviour, a failing test per bug, the smallest fix, full checks, review by a second agent, pull request. Then a guardrails pull request, the before/after scorecard, the report and a tracking issue.
+
+## Starting it and following it
+
+Nobody needs a command. In Claude Code, inside the repository, say **"audit this repo"**. Other things people say:
+
+| Say | What happens |
+|---|---|
+| "Audit this repo" | Starts a run, or continues one that is under way |
+| "How is the audit going?" | The progress card: every stage, the current one, how much of it is done, time spent, a rough time left |
+| "What is the audit waiting on?" | The pending decisions, as dialogs |
+| "Continue the audit" | Picks up where it stopped: after an interruption, after a usage limit, or for the queued fixes. No re-audit |
+| "Carry out proposal 2" | One approved architecture proposal, in small steps |
+
+The slash commands `/repo-audit:run`, `:status`, `:decide` and `:restructure` do the same.
+
+The progress card looks like this:
+
+```
+REPO AUDIT PROGRESS
+===================
+Time since start: 1 h 35 min
+
+  [x] Questions  (2 min)
+  [x] Ground work: scanners, tests, CLAUDE.md check  (33 min)
+  [x] Map and module cards  (18 min)
+  [>] Review through the lenses   <-- now
+        [######..................] 10 of 40 reviewers (25%)
+        42 min in this stage; about 2 h 06 min left in it (rough)
+  [ ] Verify: try to disprove each finding
+  [ ] Triage and fix plans
+  [ ] Approval
+  [ ] Foundation pull request
+  [ ] Fixes, test-first
+  [ ] Guardrails pull request
+  [ ] Scorecard, report, tracking issue
+  [ ] Done
+```
+
+It is computed from files the run has written, so it is exact about what is done. The time left covers the current stage only and assumes the same pace; later stages cannot be sized until they start.
+
+## Lenses
+
+| Lens | Covers |
+|---|---|
+| correctness | wrong results, reliability, your own conventions |
+| security | vulnerabilities, personal and bank data |
+| design | structure, performance |
+| redundancy | duplication, dead code |
+| quality | tests, docs |
+| prompts | AI prompts and model calls (only where present) |
+| ui | internal screens (only where present); optionally in a real browser |
+
+Plus four whole-repo reviews: architecture (with cost and speed), CI/CD, database, dependencies.
+
+## Settings
+
+Change them with `/plugin configure repo-audit`.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| Model preset | balanced | Which models do which work (below) |
+| Agents at once | 8 | Lower is gentler on the machine and reaches the usage limit later. Total usage is the same |
+| Maximum agents per run | 600 | If the repo needs more, risky and busy code goes first and the rest waits. Raise it (up to 950) for large repos |
+| Fix pull requests per run | 8 | The rest stay queued; run again after merging |
+| Approval before fixing | ask | `policy` skips the approval dialogs and follows the policy rules |
+
+Claude Code has its own ceiling on agents at once (16, or fewer on a small machine). To change that ceiling, set `CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS`.
+
+## Model guide
+
+You do not pick models during a run. The preset decides, and `/model` only affects the conversation you type in.
+
+| Work | balanced | quality | economy |
+|---|---|---|---|
+| Architecture review, grouping findings, fix plans | Fable | Fable | Opus |
+| Refuting findings, reviewing fixes, anything on sensitive paths | Opus | Opus | Opus |
+| Lens reviewers, routine fixes | Sonnet | Opus | Sonnet |
+| Running tools, summarising output | Haiku | Haiku | Haiku |
+
+- **balanced**: the default. Right for most runs.
+- **quality**: when limits do not matter and the repo is critical. Several times the usage.
+- **economy**: when the Fable weekly allowance is short.
+
+Two rules hold in every preset: the model that checks a fix is at least as strong as the one that wrote it, and Haiku never writes a fix.
+
+## What needs a person
+
+- Changing leaked passwords and keys at the provider.
+- Approving the corrected CLAUDE.md and the fix plans (unless approval is `policy`).
+- Approving architecture and UI proposals. Blank means no.
+- Deciding whether the plugin may merge one pull request by itself. This is asked only when the repository has no working tests: the first pull request then adds a test setup, and fixes can only build on it once it is merged. If you say no, you merge it and say "continue the audit". Nothing else is ever merged automatically.
+- Merging everything else. Pull requests labelled `needs-owner` touch login, money, the database, deployment, AI prompts or the Claude config.
+- Once per repository, in GitHub: a ruleset on the main branch requiring a pull request, one approval, code-owner review and the checks the guardrails pull request lists. Until then the `needs-owner` label blocks nothing.
+
+## Working unattended
+
+Auto mode alone may not be enough. Claude Code does not treat a workflow's instructions as your own request when auto mode judges an agent's action, so pushes and pull requests could be refused or wait for approval. At the start of a run the plugin therefore offers to pre-approve a short list of commands for that repository on that machine (`reference/permissions.json`: pushing to its own `repo-audit/` branches, opening pull requests and issues, installing tools). It writes them to `.claude/settings.local.json`. Whether this list is complete is one of the things the first one-folder trial shows.
+
+Fixes run three at a time, and full test runs take turns, so working copies do not fight over one local database or port.
+
+## What everyone on the repository can read
+
+Confirmed findings, including unfixed critical ones, are written to `docs/audit/findings.md` and the tracking issue. Anyone with access to the repository can read them. This is deliberate; if that ever changes, restrict the issue and keep `docs/audit/` out of the foundation pull request.
+
+## Where things are
+
+| Path (inside `.claude/worktrees/repo-audit/`) | What |
+|---|---|
+| `docs/audit/report.html` | The report, with the scorecard |
+| `docs/audit/DECISIONS.json` / `.md` | What is waiting for a decision |
+| `docs/audit/findings.md` | Every confirmed finding |
+| `docs/audit/plans/` | The fix plans |
+| `docs/audit/architecture-review.md`, `ui-review.md` | Proposals |
+| `docs/audit/modules/` | Half-page cards per module, reused by later runs |
+| `.repo-audit/` | Scratch: scanner output, raw findings. Never committed |
+
+`docs/audit/` reaches your main branch through the foundation pull request.
+
+## Per-repository rules
+
+Copy `reference/policy.md` to `docs/audit/policy.md` in a repository to change what gets fixed there or which paths are sensitive.
+
+## Limits
+
+- A workflow cannot ask questions mid-run. All questions come before planning and between planning and fixing.
+- A run waits for a usage-limit reset at most twice, and only in an interactive terminal session or a local desktop session. After that, say "continue the audit"; finished agents are not repeated.
+- The "after" scorecard is a projection: it is measured with the fix branches combined locally, before anything is merged.
+- Agents run in batches, and a batch waits for its slowest agent. This costs some time, not usage, and keeps an interrupted run resumable.
+- Planning runs the repository's own tests. Use a machine that cannot reach production data.
+- The CLAUDE.md protection before the corrected file is merged is an instruction to the agents, not a hard block.
+- Findings over the agent limit stay unverified and are never fixed; raise the limit or audit in parts. A critical finding needs two refuters to agree.

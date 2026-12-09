@@ -1,0 +1,14 @@
+{
+  "name": "claude-repo-audit",
+  "description": "Claude Code plugin marketplace: repo-audit audits a whole repository, plans the fixes and opens pull requests",
+  "owner": {
+    "name": "Your company"
+  },
+  "plugins": [
+    {
+      "name": "repo-audit",
+      "source": "./plugins/repo-audit",
+      "description": "Audit a whole repository, plan the fixes, then fix them and open pull requests. One command: /repo-audit:run"
+    }
+  ]
+}
