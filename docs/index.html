@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repo Audit Team Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Plan: a field manual. Two actors carry the colour: You (amber) and Claude (blue). One column, diagrams first, words second. */
+:root{--bg:#f4f6f8;--panel:#ffffff;--ink:#16222e;--muted:#5b6b7a;--line:#cfd8e1;--you:#b45f06;--you-bg:#fdf0dc;--cl:#1f5fa8;--cl-bg:#e3eefb;--ok:#1d7a4f;--bad:#b3362b;
+--display:"Bricolage Grotesque","Trebuchet MS",sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#10171f;--panel:#18222d;--ink:#e6edf3;--muted:#93a3b3;--line:#2f3d4b;--you:#f0a94a;--you-bg:#3a2a12;--cl:#7db4f0;--cl-bg:#15304f;--ok:#58c794;--bad:#f08478}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#10171f;--panel:#18222d;--ink:#e6edf3;--muted:#93a3b3;--line:#2f3d4b;--you:#f0a94a;--you-bg:#3a2a12;--cl:#7db4f0;--cl-bg:#15304f;--ok:#58c794;--bad:#f08478}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body)}
+main{max-width:1000px;margin:0 auto;padding:28px 18px 64px;display:flex;flex-direction:column;gap:44px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
+h2{font-size:1.6rem}h3{font-size:1.05rem}
+p{margin:0;max-width:66ch}
+.sub{color:var(--muted)}
+section{display:flex;flex-direction:column;gap:16px}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.scroll{overflow-x:auto}.scroll svg{min-width:680px;display:block;width:100%;height:auto}
+figcaption{color:var(--muted);font-size:.9rem;margin-top:10px;max-width:70ch}
+svg text{font-family:var(--body);fill:var(--ink);font-size:13px}
+svg .m{fill:var(--muted);font-size:12px}svg .h{font-weight:600}
+svg .bx{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
+svg .by{fill:var(--you-bg);stroke:var(--you);stroke-width:1.5}
+svg .bc{fill:var(--cl-bg);stroke:var(--cl);stroke-width:1.5}
+svg .ar{stroke:var(--muted);stroke-width:1.6;fill:none}
+svg .ty{fill:var(--you)}svg .tc{fill:var(--cl)}
+:focus-visible{outline:2px solid var(--cl);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.card-pre{margin:0;padding:6px 4px;font:13px/1.55 var(--mono);color:var(--ink);min-width:640px}
+</style>
+</head>
+<body>
+<main>
+<style>
+header{display:flex;flex-direction:column;gap:12px}
+h1{font-size:clamp(2rem,5vw,3rem)}
+.key{display:flex;gap:10px;flex-wrap:wrap;font-size:.9rem}
+.chip{padding:3px 10px;border-radius:999px;font-weight:600;border:1.5px solid}
+.chip.y{background:var(--you-bg);color:var(--you);border-color:var(--you)}
+.chip.c{background:var(--cl-bg);color:var(--cl);border-color:var(--cl)}
+</style><style>
+.steps{display:grid;gap:14px;counter-reset:s}
+.step{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--you);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.step.c{border-left-color:var(--cl)}
+.step h3 span{color:var(--muted);font-family:var(--body);font-weight:500;font-size:.85rem;margin-left:8px}
+.code{position:relative;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.code pre{margin:0;padding:12px 84px 12px 12px;overflow-x:auto;font:13.5px/1.6 var(--mono);color:var(--ink)}
+.code button{position:absolute;top:8px;right:8px;font:600 12px var(--body);padding:5px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.code button:hover{border-color:var(--cl);color:var(--cl)}
+.note{font-size:.9rem;color:var(--muted)}
+</style><style>
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.card .when{font-size:.78rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.card code,.step code,p code,figcaption code,dd code{font:13px var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+.card .do{font-size:.92rem}.card .min{font-size:.85rem;color:var(--you);font-weight:600}
+</style><style>
+.gl-top{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#q{flex:1;min-width:220px;font:15px var(--body);padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+dl{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px}
+dl>div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+dt{font-weight:600;font-family:var(--display)}dd{margin:2px 0 0;font-size:.92rem;color:var(--muted)}
+dl>div[hidden]{display:none}
+</style><style>
+table{border-collapse:collapse;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:.94rem}
+th,td{text-align:left;padding:10px 12px;border-top:1px solid var(--line);vertical-align:top}
+thead th{border-top:0;color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
+.tw{overflow-x:auto}
+footer{color:var(--muted);font-size:.88rem}
+</style>
+<header>
+  <h1>Repo Audit Team Guide</h1>
+  <p class="sub">Open Claude Code inside the repository and talk to it in plain English. There are no commands to learn.</p>
+  <p class="note">Not installed yet? If your admin has enabled it through managed settings, it is already there. Otherwise run these two lines once in Claude Code: <code>/plugin marketplace add anshukandhari/claude-repo-audit</code> then <code>/plugin install repo-audit@claude-repo-audit</code>. Admins: see the <a href="admin-guide.html">Admin Guide</a>.</p>
+  <div class="key"><span class="chip y">Amber = you</span><span class="chip c">Blue = Claude</span></div>
+</header>
+
+<section id="journey">
+  <h2>The whole thing in one picture</h2>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 960 230" role="img" aria-label="Five steps alternating between you and Claude: answer questions, planning, approve, fixing, merge.">
+      <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/></marker></defs>
+      <text x="10" y="72" class="h ty">You</text>
+      <text x="10" y="164" class="h tc">Claude</text>
+      <line x1="80" y1="113" x2="950" y2="113" class="ar" stroke-dasharray="3 5"/>
+      <rect x="90" y="40" width="150" height="56" rx="8" class="by"/>
+      <text x="165" y="64" text-anchor="middle" class="h">1 · Start, answer</text>
+      <text x="165" y="82" text-anchor="middle" class="m">2 minutes, dialogs</text>
+      <rect x="260" y="130" width="150" height="56" rx="8" class="bc"/>
+      <text x="335" y="154" text-anchor="middle" class="h">2 · Planning</text>
+      <text x="335" y="172" text-anchor="middle" class="m">hours · read-only</text>
+      <rect x="430" y="40" width="150" height="56" rx="8" class="by"/>
+      <text x="505" y="64" text-anchor="middle" class="h">3 · Approve</text>
+      <text x="505" y="82" text-anchor="middle" class="m">10–20 min, dialogs</text>
+      <rect x="600" y="130" width="150" height="56" rx="8" class="bc"/>
+      <text x="675" y="154" text-anchor="middle" class="h">4 · Fixing</text>
+      <text x="675" y="172" text-anchor="middle" class="m">hours · pull requests</text>
+      <rect x="770" y="40" width="150" height="56" rx="8" class="by"/>
+      <text x="845" y="64" text-anchor="middle" class="h">5 · Merge</text>
+      <text x="845" y="82" text-anchor="middle" class="m">on GitHub</text>
+      <path d="M165,96 V158 H258" class="ar" marker-end="url(#a1)"/>
+      <path d="M335,130 V68 H428" class="ar" marker-end="url(#a1)"/>
+      <path d="M505,96 V158 H598" class="ar" marker-end="url(#a1)"/>
+      <path d="M675,130 V68 H768" class="ar" marker-end="url(#a1)"/>
+      <text x="335" y="212" text-anchor="middle" class="m">pauses at a usage limit, continues after reset</text>
+      <text x="675" y="212" text-anchor="middle" class="m">never merges anything itself</text>
+    </svg>
+    </div>
+    <figcaption>One sentence starts it. Claude asks all its questions in two rounds, before planning and before fixing, so you can leave during the long steps. Nothing touches your own checkout: the work happens in separate working copies the plugin creates inside the repo.</figcaption>
+  </figure>
+</section>
+
+<section id="start">
+  <h2>1 · Start it</h2>
+  <div class="steps">
+    <div class="step">
+      <h3>Say this <span>in Claude Code, inside the repo</span></h3>
+      <div class="code"><pre id="t1">Audit this repo</pre><button data-copy="t1">Copy</button></div>
+      <p class="note">Claude makes its own working copy of the code. Your files and your unfinished work are not touched.</p>
+    </div>
+    <div class="step">
+      <h3>Answer the first dialog <span>2 minutes</span></h3>
+      <div class="tw"><table>
+        <thead><tr><th>It asks</th><th>If unsure, pick</th></tr></thead>
+        <tbody>
+          <tr><td>Whole repository, or part of it?</td><td>Whole repository</td></tr>
+          <tr><td>Open the app's screens in a browser too?</td><td>No, unless the app is running on this machine</td></tr>
+          <tr><td>Approve a short list of commands in advance?</td><td>Approve. It lets the run continue while you are away</td></tr>
+          <tr><td>Try one folder first? (first audit only)</td><td>Yes. It shows what a run costs</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="step">
+      <h3>Then leave it running</h3>
+      <p>Turn on auto mode (Shift+Tab) and keep Claude Code open. Planning takes hours and changes no code. If a usage limit is reached, it pauses and carries on after the reset.</p>
+    </div>
+  </div>
+</section>
+
+<section id="progress">
+  <h2>2 · Check on it</h2>
+  <p>At any time, even mid-run, say <strong>"How is the audit going?"</strong> Claude answers with this card.</p>
+  <figure>
+    <div class="scroll"><pre class="card-pre">REPO AUDIT PROGRESS
+===================
+Time since start: 1 h 35 min
+
+  [x] Questions  (2 min)
+  [x] Ground work: scanners, tests, CLAUDE.md check  (33 min)
+  [x] Map and module cards  (18 min)
+  [>] Review through the lenses   &lt;-- now
+        [######..................] 10 of 40 reviewers (25%)
+        42 min in this stage; about 2 h 06 min left in it (rough)
+  [ ] Verify: try to disprove each finding
+  [ ] Triage and fix plans
+  [ ] Approval
+  [ ] Foundation pull request
+  [ ] Fixes, test-first
+  [ ] Guardrails pull request
+  [ ] Scorecard, report, tracking issue
+  [ ] Done</pre></div>
+    <figcaption>An example, not a real run. The ticks, the current stage and the "10 of 40" are exact: they are counted from files the run has written. The time left is a rough figure for the current stage only. Later stages can't be sized until they start, so there is no honest total.</figcaption>
+  </figure>
+</section>
+
+
+<section id="approve">
+  <h2>3 · Approve the plan</h2>
+  <p>When planning ends, Claude gives a ten-line summary and asks a few questions in dialogs. Each has a recommended answer.</p>
+  <div class="tw"><table>
+    <thead><tr><th>It asks about</th><th>What to do</th></tr></thead>
+    <tbody>
+      <tr><td>Leaked passwords or keys</td><td>Change them at the provider today, or tell whoever owns them.</td></tr>
+      <tr><td>The corrected CLAUDE.md</td><td>Read the three-line summary. Approve if it sounds right; ask to see the differences if not.</td></tr>
+      <tr><td>No working tests in this repo</td><td>Appears only when true. Saying yes lets Claude merge one pull request, the one that adds a test setup. Ask your lead if unsure.</td></tr>
+      <tr><td>Which fix plans to run</td><td>"All of them" is the normal answer.</td></tr>
+      <tr><td>Redesign and screen-design proposals</td><td>Leave as "Not now" unless your lead has agreed.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Closed the dialogs by accident? Say "What is the audit waiting on?"</p>
+</section>
+
+<section id="after">
+  <h2>4 · When fixing is done</h2>
+  <p>Claude lists the pull requests it opened and links a tracking issue on GitHub with everything in one checklist.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Pull request</th><th>Who merges</th></tr></thead>
+    <tbody>
+      <tr><td>Foundation (corrected CLAUDE.md, architecture notes)</td><td>An owner, first</td></tr>
+      <tr><td>Labelled <code>needs-owner</code> (login, money, database, deployment)</td><td>An owner only</td></tr>
+      <tr><td>Other fixes</td><td>Reviewed and merged like any pull request</td></tr>
+      <tr><td>Guardrails (automatic checks)</td><td>An owner, last</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">More fixes queued? After merging, say "Continue the audit". It carries on without auditing again.</p>
+</section>
+
+<section id="say">
+  <h2>What you can say</h2>
+  <div class="tw"><table>
+    <thead><tr><th>Say</th><th>What happens</th></tr></thead>
+    <tbody>
+      <tr><td>"Audit this repo"</td><td>Starts a run, or continues one already under way.</td></tr>
+      <tr><td>"How is the audit going?"</td><td>The progress card.</td></tr>
+      <tr><td>"What is the audit waiting on?"</td><td>The pending questions, as dialogs.</td></tr>
+      <tr><td>"Continue the audit"</td><td>Picks up after an interruption or for queued fixes.</td></tr>
+      <tr><td>"Show me the audit report"</td><td>Where the report is and what it says.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="rules">
+  <h2>Five things to know</h2>
+  <div class="read">
+    <div class="card"><h3>It never merges your code</h3><span class="do">The one exception is the test-setup pull request, and only if someone says yes in a dialog.</span></div>
+    <div class="card"><h3>Keep Claude Code open</h3><span class="do">Closing it stops the run. Opening it again and saying "Continue the audit" resumes; finished work is kept.</span></div>
+    <div class="card"><h3>If an agent waits for permission</h3><span class="do">Approve it if it is a push, a pull request or a tool install on a <code>repo-audit/</code> branch, and tell your admin which command it was.</span></div>
+    <div class="card"><h3>Findings are visible to the team</h3><span class="do">The report and the tracking issue list unfixed problems too. Treat them as internal.</span></div>
+    <div class="card"><h3>Don't change settings mid-run</h3><span class="do">Models and limits are set by the admin. Changing <code>/model</code> has no effect on the audit.</span></div>
+  </div>
+</section>
+
+</main>
+<script>
+document.querySelectorAll('button[data-copy]').forEach(function(b){
+  b.addEventListener('click',function(){
+    var t=document.getElementById(b.dataset.copy).textContent;
+    navigator.clipboard.writeText(t).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1500)}).catch(function(){b.textContent='Select and copy'});
+  });
+});
+</script>
+</body>
+</html>

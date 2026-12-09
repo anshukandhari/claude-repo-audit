@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repo Audit Admin Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Plan: a field manual. Two actors carry the colour: You (amber) and Claude (blue). One column, diagrams first, words second. */
+:root{--bg:#f4f6f8;--panel:#ffffff;--ink:#16222e;--muted:#5b6b7a;--line:#cfd8e1;--you:#b45f06;--you-bg:#fdf0dc;--cl:#1f5fa8;--cl-bg:#e3eefb;--ok:#1d7a4f;--bad:#b3362b;
+--display:"Bricolage Grotesque","Trebuchet MS",sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#10171f;--panel:#18222d;--ink:#e6edf3;--muted:#93a3b3;--line:#2f3d4b;--you:#f0a94a;--you-bg:#3a2a12;--cl:#7db4f0;--cl-bg:#15304f;--ok:#58c794;--bad:#f08478}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#10171f;--panel:#18222d;--ink:#e6edf3;--muted:#93a3b3;--line:#2f3d4b;--you:#f0a94a;--you-bg:#3a2a12;--cl:#7db4f0;--cl-bg:#15304f;--ok:#58c794;--bad:#f08478}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body)}
+main{max-width:1000px;margin:0 auto;padding:28px 18px 64px;display:flex;flex-direction:column;gap:44px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
+h2{font-size:1.6rem}h3{font-size:1.05rem}
+p{margin:0;max-width:66ch}
+.sub{color:var(--muted)}
+section{display:flex;flex-direction:column;gap:16px}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.scroll{overflow-x:auto}.scroll svg{min-width:680px;display:block;width:100%;height:auto}
+figcaption{color:var(--muted);font-size:.9rem;margin-top:10px;max-width:70ch}
+svg text{font-family:var(--body);fill:var(--ink);font-size:13px}
+svg .m{fill:var(--muted);font-size:12px}svg .h{font-weight:600}
+svg .bx{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
+svg .by{fill:var(--you-bg);stroke:var(--you);stroke-width:1.5}
+svg .bc{fill:var(--cl-bg);stroke:var(--cl);stroke-width:1.5}
+svg .ar{stroke:var(--muted);stroke-width:1.6;fill:none}
+svg .ty{fill:var(--you)}svg .tc{fill:var(--cl)}
+:focus-visible{outline:2px solid var(--cl);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.card-pre{margin:0;padding:6px 4px;font:13px/1.55 var(--mono);color:var(--ink);min-width:640px}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+header{display:flex;flex-direction:column;gap:12px}
+h1{font-size:clamp(2rem,5vw,3rem)}
+.key{display:flex;gap:10px;flex-wrap:wrap;font-size:.9rem}
+.chip{padding:3px 10px;border-radius:999px;font-weight:600;border:1.5px solid}
+.chip.y{background:var(--you-bg);color:var(--you);border-color:var(--you)}
+.chip.c{background:var(--cl-bg);color:var(--cl);border-color:var(--cl)}
+</style>
+<header>
+  <h1>Repo Audit Admin Guide</h1>
+  <p class="sub">A Claude Code plugin. Claude inspects your whole code repository, proves which problems are real, plans the fixes, and after your approval fixes them and opens pull requests. You type one command and answer two rounds of questions.</p>
+  <div class="key"><span class="chip y">Amber = you</span><span class="chip c">Blue = Claude</span></div>
+</header>
+
+<section id="journey">
+  <h2>The whole thing in one picture</h2>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 960 230" role="img" aria-label="Five steps alternating between you and Claude: answer questions, planning, approve, fixing, merge.">
+      <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/></marker></defs>
+      <text x="10" y="72" class="h ty">You</text>
+      <text x="10" y="164" class="h tc">Claude</text>
+      <line x1="80" y1="113" x2="950" y2="113" class="ar" stroke-dasharray="3 5"/>
+      <rect x="90" y="40" width="150" height="56" rx="8" class="by"/>
+      <text x="165" y="64" text-anchor="middle" class="h">1 · Start, answer</text>
+      <text x="165" y="82" text-anchor="middle" class="m">2 minutes, dialogs</text>
+      <rect x="260" y="130" width="150" height="56" rx="8" class="bc"/>
+      <text x="335" y="154" text-anchor="middle" class="h">2 · Planning</text>
+      <text x="335" y="172" text-anchor="middle" class="m">hours · read-only</text>
+      <rect x="430" y="40" width="150" height="56" rx="8" class="by"/>
+      <text x="505" y="64" text-anchor="middle" class="h">3 · Approve</text>
+      <text x="505" y="82" text-anchor="middle" class="m">10–20 min, dialogs</text>
+      <rect x="600" y="130" width="150" height="56" rx="8" class="bc"/>
+      <text x="675" y="154" text-anchor="middle" class="h">4 · Fixing</text>
+      <text x="675" y="172" text-anchor="middle" class="m">hours · pull requests</text>
+      <rect x="770" y="40" width="150" height="56" rx="8" class="by"/>
+      <text x="845" y="64" text-anchor="middle" class="h">5 · Merge</text>
+      <text x="845" y="82" text-anchor="middle" class="m">on GitHub</text>
+      <path d="M165,96 V158 H258" class="ar" marker-end="url(#a1)"/>
+      <path d="M335,130 V68 H428" class="ar" marker-end="url(#a1)"/>
+      <path d="M505,96 V158 H598" class="ar" marker-end="url(#a1)"/>
+      <path d="M675,130 V68 H768" class="ar" marker-end="url(#a1)"/>
+      <text x="335" y="212" text-anchor="middle" class="m">pauses at a usage limit, continues after reset</text>
+      <text x="675" y="212" text-anchor="middle" class="m">never merges anything itself</text>
+    </svg>
+    </div>
+    <figcaption>One sentence starts it. Claude asks all its questions in two rounds, before planning and before fixing, so you can leave during the long steps. Nothing touches your own checkout: the work happens in separate working copies the plugin creates inside the repo.</figcaption>
+  </figure>
+</section>
+
+
+<style>
+.steps{display:grid;gap:14px;counter-reset:s}
+.step{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--you);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.step.c{border-left-color:var(--cl)}
+.step h3 span{color:var(--muted);font-family:var(--body);font-weight:500;font-size:.85rem;margin-left:8px}
+.code{position:relative;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.code pre{margin:0;padding:12px 84px 12px 12px;overflow-x:auto;font:13.5px/1.6 var(--mono);color:var(--ink)}
+.code button{position:absolute;top:8px;right:8px;font:600 12px var(--body);padding:5px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.code button:hover{border-color:var(--cl);color:var(--cl)}
+.note{font-size:.9rem;color:var(--muted)}
+</style>
+<section id="steps">
+  <h2>What you actually do</h2>
+  <div class="steps">
+    <div class="step">
+      <h3>0 · Install, once per company <span>an admin, 5 minutes</span></h3>
+      <p>The plugin lives in a public GitHub repository, so no access setup is needed. Add two entries to the Claude Code managed settings you already use for plugins.</p>
+      <div class="code"><pre id="c0">"extraKnownMarketplaces": {
+  "claude-repo-audit": { "source": { "source": "github", "repo": "anshukandhari/claude-repo-audit" } }
+},
+"enabledPlugins": { "repo-audit@claude-repo-audit": true }</pre><button data-copy="c0">Copy</button></div>
+      <p class="note">Every teammate and every dev server then has it. Needs Claude Code 2.1.319 or later. To try it on one machine first, run <code>/plugin marketplace add anshukandhari/claude-repo-audit</code> then <code>/plugin install repo-audit@claude-repo-audit</code>. For teammates there is a shorter page: the <a href="index.html">Repo Audit Team Guide</a>.</p>
+    </div>
+    <div class="step">
+      <h3>1 · Start <span>in Claude Code, inside the repo</span></h3>
+      <div class="code"><pre id="c1">Audit this repo</pre><button data-copy="c1">Copy</button></div>
+      <p class="note">No command needed. A dialog asks: whole repo or part of it, whether to open the app's screens in a browser, and whether to pre-approve a short list of commands so the run can continue while you are away. Use auto mode (Shift+Tab) and keep Claude Code open.</p>
+    </div>
+    <div class="step c">
+      <h3>2 · Planning runs <span>you can leave</span></h3>
+      <p>Claude reads everything and changes no code. Ask "How is the audit going?" whenever you like. First time on a repo, accept the offer to try one folder first: it shows the cost.</p>
+    </div>
+    <div class="step">
+      <h3>3 · Approve <span>dialogs, 10–20 minutes</span></h3>
+      <p>Claude shows a short summary, then asks in dialogs: leaked keys to change, the corrected CLAUDE.md, which fix plans to run, and any redesign proposals. Redesigns are never approved by default.</p>
+      <p class="note"><strong>If the repo has no working tests,</strong> one more question appears. The first pull request then adds a test setup, and fixes can only build on it once it is merged. You can let Claude merge that one pull request automatically when its checks pass. It is the only thing the audit ever merges, and only if you say yes.</p>
+    </div>
+    <div class="step c">
+      <h3>4 · Fixing runs <span>you can leave</span></h3>
+      <p>Each approved plan is carried out in its own working copy, tests first, and checked by a second agent. Three fixes at a time, at most 8 pull requests per run; the rest stay queued.</p>
+    </div>
+    <div class="step">
+      <h3>5 · Merge <span>on GitHub</span></h3>
+      <p>Open the tracking issue Claude created. Merge the foundation pull request first, then the fixes. The ones labelled <code>needs-owner</code> touch login, money, the database or deployment. Then say "Continue the audit" for the queued fixes: it carries on without auditing again.</p>
+    </div>
+    <div class="step">
+      <h3>6 · Lock the main branch <span>once per repo, by hand in GitHub, 15 minutes</span></h3>
+      <p>Until you do this, the <code>needs-owner</code> label blocks nothing and anyone with write access can merge anything.</p>
+      <p class="note">Settings → Rules → new ruleset on the main branch: require a pull request, 1 approval, code-owner review, the checks the guardrails pull request lists, and block force pushes.</p>
+    </div>
+  </div>
+  <div class="tw"><table>
+    <thead><tr><th>Say</th><th>Or type</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td>"Audit this repo"</td><td><code>/repo-audit:run</code></td><td>Starts a run, or continues one that is under way.</td></tr>
+      <tr><td>"How is the audit going?"</td><td><code>/repo-audit:status</code></td><td>The progress card, plus open pull requests and what is waiting.</td></tr>
+      <tr><td>"What is the audit waiting on?"</td><td><code>/repo-audit:decide</code></td><td>Reopens the decision dialogs for anything still pending.</td></tr>
+      <tr><td>"Continue the audit"</td><td><code>/repo-audit:run</code></td><td>Picks up after an interruption, a usage limit, or for queued fixes. No re-audit.</td></tr>
+      <tr><td>"Carry out proposal 1"</td><td><code>/repo-audit:restructure 1</code></td><td>One redesign proposal you approved, in small steps.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="progress">
+  <h2>Where is it now? The progress card</h2>
+  <p>At any time, even mid-run, say <strong>"How is the audit going?"</strong> Claude answers with this card.</p>
+  <figure>
+    <div class="scroll"><pre class="card-pre">REPO AUDIT PROGRESS
+===================
+Time since start: 1 h 35 min
+
+  [x] Questions  (2 min)
+  [x] Ground work: scanners, tests, CLAUDE.md check  (33 min)
+  [x] Map and module cards  (18 min)
+  [>] Review through the lenses   &lt;-- now
+        [######..................] 10 of 40 reviewers (25%)
+        42 min in this stage; about 2 h 06 min left in it (rough)
+  [ ] Verify: try to disprove each finding
+  [ ] Triage and fix plans
+  [ ] Approval
+  [ ] Foundation pull request
+  [ ] Fixes, test-first
+  [ ] Guardrails pull request
+  [ ] Scorecard, report, tracking issue
+  [ ] Done</pre></div>
+    <figcaption>An example, not a real run. The ticks, the current stage and the "10 of 40" are exact: they are counted from files the run has written. The time left is a rough figure for the current stage only. Later stages can't be sized until they start, so there is no honest total.</figcaption>
+  </figure>
+</section>
+
+
+
+
+<section id="rulebook">
+  <h2>What if CLAUDE.md is old or wrong?</h2>
+  <p>CLAUDE.md is the rulebook Claude reads at the start of every session. The plugin checks it before trusting it, and no code is fixed until you have approved the corrected version in a dialog.</p>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 960 150" role="img" aria-label="The old CLAUDE.md is checked against the code during planning, a corrected copy is written, you approve it in a dialog, and only then do fixes start.">
+      <defs><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/></marker></defs>
+      <rect x="10" y="30" width="160" height="70" rx="8" class="bx"/><text x="90" y="60" text-anchor="middle" class="h">Old CLAUDE.md</text><text x="90" y="80" text-anchor="middle" class="m">not trusted yet</text>
+      <rect x="204" y="30" width="160" height="70" rx="8" class="bc"/><text x="284" y="60" text-anchor="middle" class="h">Planning checks it</text><text x="284" y="80" text-anchor="middle" class="m">line by line, against code</text>
+      <rect x="398" y="30" width="160" height="70" rx="8" class="bc"/><text x="478" y="60" text-anchor="middle" class="h">Corrected copy</text><text x="478" y="80" text-anchor="middle" class="m">+ list of rules to ignore</text>
+      <rect x="592" y="30" width="160" height="70" rx="8" class="by"/><text x="672" y="60" text-anchor="middle" class="h">You approve it</text><text x="672" y="80" text-anchor="middle" class="m">in a dialog</text>
+      <rect x="786" y="30" width="164" height="70" rx="8" class="bc"/><text x="868" y="60" text-anchor="middle" class="h">Fixes start</text><text x="868" y="80" text-anchor="middle" class="m">under the new rulebook</text>
+      <path d="M170,65 H202 M364,65 H396 M558,65 H590 M752,65 H784" class="ar" marker-end="url(#a6)"/>
+      <text x="398" y="128" class="m">Reviewers are handed the corrected copy, so they never judge code by the old rules.</text>
+    </svg>
+    </div>
+    <figcaption>The check covers wrong, outdated, contradictory and unsafe instructions, and trims the file to under 200 lines so it costs less in every session. Rules it cannot check against code, such as team habits, are kept and asked about. One limit: Claude Code loads the old file automatically until the foundation pull request is merged, so until then this protection is an instruction to the agents, not a hard block.</figcaption>
+  </figure>
+</section>
+
+<section id="runa">
+  <h2>What planning does while you are away</h2>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 960 300" role="img" aria-label="Planning checks CLAUDE.md first, then runs scanners, a test baseline, the map, reviewers, refutation and triage, and ends with fix plans and decisions for you. Findings shrink at each stage.">
+      <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/></marker></defs>
+      <g>
+        <rect x="10" y="20" width="116" height="62" rx="8" class="bc"/><text x="68" y="46" text-anchor="middle" class="h">Scanners</text><text x="68" y="64" text-anchor="middle" class="m">+ before-scorecard</text>
+        <rect x="144" y="20" width="116" height="62" rx="8" class="bc"/><text x="202" y="46" text-anchor="middle" class="h">Test baseline</text><text x="202" y="64" text-anchor="middle" class="m">what works today</text>
+        <rect x="278" y="20" width="116" height="62" rx="8" class="bc"/><text x="336" y="46" text-anchor="middle" class="h">Map</text><text x="336" y="64" text-anchor="middle" class="m">+ module cards</text>
+        <rect x="412" y="20" width="116" height="62" rx="8" class="bc"/><text x="470" y="46" text-anchor="middle" class="h">Reviewers</text><text x="470" y="64" text-anchor="middle" class="m">one lens each</text>
+        <rect x="546" y="20" width="116" height="62" rx="8" class="bc"/><text x="604" y="46" text-anchor="middle" class="h">Refutation</text><text x="604" y="64" text-anchor="middle" class="m">try to disprove</text>
+        <rect x="680" y="20" width="116" height="62" rx="8" class="bc"/><text x="738" y="46" text-anchor="middle" class="h">Triage</text><text x="738" y="64" text-anchor="middle" class="m">a fixed script</text>
+        <rect x="814" y="20" width="136" height="62" rx="8" class="by"/><text x="882" y="46" text-anchor="middle" class="h">Plans, decisions</text><text x="882" y="64" text-anchor="middle" class="m">shown in dialogs</text>
+        <path d="M126,51 H142 M260,51 H276 M394,51 H410 M528,51 H544 M662,51 H678 M796,51 H812" class="ar" marker-end="url(#a2)"/>
+      </g>
+      <text x="10" y="106" class="m">Before the reviewers start it also checks CLAUDE.md against the code. It ends by writing fix plans and up to 7 redesign proposals.</text>
+      <g transform="translate(0,30)">
+      <text x="10" y="126" class="h">How the pile of findings shrinks</text>
+      <rect x="10" y="140" width="740" height="26" rx="4" style="fill:var(--cl);opacity:.28"/><text x="20" y="158">Raised by reviewers</text>
+      <rect x="10" y="174" width="300" height="26" rx="4" style="fill:var(--cl);opacity:.55"/><text x="20" y="192">Survive refutation</text>
+      <rect x="10" y="208" width="170" height="26" rx="4" style="fill:var(--cl)"/><text x="20" y="226" style="fill:var(--panel)" class="h">Marked "fix"</text>
+      <rect x="10" y="242" width="60" height="22" rx="4" class="by"/><text x="80" y="258">Sent to you</text>
+      <text x="770" y="158" class="m">shape only,</text><text x="770" y="174" class="m">not real numbers</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption>Planning only reads. It writes its notes into its own working copy and touches nothing else. Triage is done by a fixed script, not a model, so the same findings always get the same decision. Most of what reviewers raise is noise; refutation is what removes it.</figcaption>
+  </figure>
+</section>
+
+<section id="lens">
+  <h2>What a "lens" is</h2>
+  <p>A lens is one set of questions to ask of the code. A reviewer is one Claude worker holding one lens. Narrow reviewers find more than one reviewer asked to check everything.</p>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 960 414" role="img" aria-label="One slice of code is read by up to seven reviewers, each with one lens.">
+      <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/></marker></defs>
+      <rect x="52" y="143" width="190" height="100" rx="6" class="bx"/><rect x="46" y="149" width="190" height="100" rx="6" class="bx"/><rect x="40" y="155" width="190" height="100" rx="6" class="bx"/>
+      <text x="135" y="198" text-anchor="middle" class="h">One slice</text><text x="135" y="218" text-anchor="middle" class="m">15–40 related files</text>
+      <path d="M244,205 H306" class="ar" marker-end="url(#a3)"/>
+      <rect x="310" y="20" width="634" height="374" rx="10" class="bx" stroke-dasharray="5 5"/>
+      <text x="330" y="42" class="m">seven lenses</text>
+      <g>
+        <rect x="330" y="54" width="185" height="72" rx="8" class="bc"/><text x="422" y="80" text-anchor="middle" class="h">Correctness</text><text x="422" y="98" text-anchor="middle" class="m">right results, reliability,</text><text x="422" y="114" text-anchor="middle" class="m">your own rules</text>
+        <rect x="535" y="54" width="185" height="72" rx="8" class="bc"/><text x="627" y="80" text-anchor="middle" class="h">Security</text><text x="627" y="98" text-anchor="middle" class="m">misuse, personal</text><text x="627" y="114" text-anchor="middle" class="m">and bank data</text>
+        <rect x="740" y="54" width="185" height="72" rx="8" class="bc"/><text x="832" y="80" text-anchor="middle" class="h">Design</text><text x="832" y="98" text-anchor="middle" class="m">tangled structure,</text><text x="832" y="114" text-anchor="middle" class="m">slow code</text>
+        <rect x="330" y="146" width="185" height="72" rx="8" class="bc"/><text x="422" y="172" text-anchor="middle" class="h">Redundancy</text><text x="422" y="190" text-anchor="middle" class="m">copied code,</text><text x="422" y="206" text-anchor="middle" class="m">dead code</text>
+        <rect x="535" y="146" width="185" height="72" rx="8" class="bc"/><text x="627" y="172" text-anchor="middle" class="h">Quality</text><text x="627" y="190" text-anchor="middle" class="m">missing tests,</text><text x="627" y="206" text-anchor="middle" class="m">untrue docs</text>
+        <rect x="740" y="146" width="185" height="72" rx="8" class="bc"/><text x="832" y="172" text-anchor="middle" class="h">AI prompts</text><text x="832" y="190" text-anchor="middle" class="m">hijacking, wasted spend</text><text x="832" y="206" text-anchor="middle" class="m">only where present</text>
+        <rect x="330" y="238" width="185" height="72" rx="8" class="bc"/><text x="422" y="264" text-anchor="middle" class="h">UI</text><text x="422" y="282" text-anchor="middle" class="m">internal screens</text><text x="422" y="298" text-anchor="middle" class="m">only where present</text>
+        <text x="535" y="264" class="m">Plus four reviews of the whole repo at once:</text>
+        <text x="535" y="284" class="m">architecture (with cost and speed),</text>
+        <text x="535" y="304" class="m">deployment pipeline, database, outside libraries.</text>
+        <text x="330" y="346" class="m">Optional: Claude opens the running app in a browser, takes screenshots</text>
+        <text x="330" y="364" class="m">of each screen and judges layout, flow and speed.</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption>Busy and risky slices get one reviewer per lens. Quiet slices get two reviewers who each carry several lenses, to save usage. UI problems that are objective (missing error states, accessibility, speed) are fixed like any other; changes of look or flow come as proposals you approve.</figcaption>
+  </figure>
+</section>
+
+<section id="models">
+  <h2>Which model does what</h2>
+  <p>Nobody picks models during a run. A preset in the plugin's settings decides, and the start dialog shows which one is active. Change it with <code>/plugin configure repo-audit</code>.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Work</th><th>Balanced (default)</th><th>Quality</th><th>Economy</th></tr></thead>
+    <tbody>
+      <tr><td>Architecture review, grouping findings, writing fix plans</td><td>Fable</td><td>Fable</td><td>Opus</td></tr>
+      <tr><td>Refuting findings, reviewing fixes, anything on login or money code</td><td>Opus</td><td>Opus</td><td>Opus</td></tr>
+      <tr><td>Lens reviewers, routine fixes</td><td>Sonnet</td><td>Opus</td><td>Sonnet</td></tr>
+      <tr><td>Running tools, summarising their output</td><td>Haiku</td><td>Haiku</td><td>Haiku</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Two rules hold in every preset: the model that checks a fix is at least as strong as the one that wrote it, and Haiku never writes a fix.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Other settings</th><th>Default</th><th>What it changes</th></tr></thead>
+    <tbody>
+      <tr><td>Agents at once</td><td>8</td><td>Lower is gentler on the server and reaches the usage limit later. Total usage stays the same.</td></tr>
+      <tr><td>Maximum agents per run</td><td>600</td><td>On a big repo, risky and busy code goes first and the rest waits for the next run.</td></tr>
+      <tr><td>Fix pull requests per run</td><td>8</td><td>Keeps the pile of open pull requests small enough to merge. Fixes always run three at a time, and test runs take turns.</td></tr>
+      <tr><td>Approval before fixing</td><td>ask</td><td>"policy" skips the approval dialogs and goes straight from planning to fixing.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+
+<section id="refute">
+  <h2>What "refutation" is</h2>
+  <p>A second Claude worker is told the finding is probably wrong and tries to prove that. It sees only the claim, not the first worker's argument, so it cannot be talked into agreeing.</p>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 960 240" role="img" aria-label="A reviewer's claim goes to a refuter, who returns confirmed, refuted or unsure.">
+      <defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/></marker></defs>
+      <rect x="20" y="80" width="200" height="80" rx="8" class="bc"/>
+      <text x="120" y="106" text-anchor="middle" class="h">Reviewer</text><text x="120" y="126" text-anchor="middle" class="m">"Line 88 shows one customer</text><text x="120" y="142" text-anchor="middle" class="m">another customer's invoices"</text>
+      <path d="M220,120 H378" class="ar" marker-end="url(#a4)"/>
+      <text x="299" y="106" text-anchor="middle" class="m">claim + line + scenario</text><text x="299" y="140" text-anchor="middle" class="m">no reasoning passed on</text>
+      <rect x="380" y="80" width="200" height="80" rx="8" class="bc"/>
+      <text x="480" y="106" text-anchor="middle" class="h">Refuter</text><text x="480" y="126" text-anchor="middle" class="m">Is there a check elsewhere?</text><text x="480" y="142" text-anchor="middle" class="m">Can this really happen?</text>
+      <path d="M580,120 C650,120 660,46 738,46" class="ar" marker-end="url(#a4)"/>
+      <path d="M580,120 H738" class="ar" marker-end="url(#a4)"/>
+      <path d="M580,120 C650,120 660,194 738,194" class="ar" marker-end="url(#a4)"/>
+      <rect x="740" y="20" width="200" height="52" rx="8" class="bx" style="stroke:var(--ok)"/><text x="840" y="42" text-anchor="middle" class="h" style="fill:var(--ok)">Confirmed</text><text x="840" y="60" text-anchor="middle" class="m">goes on to triage</text>
+      <rect x="740" y="94" width="200" height="52" rx="8" class="bx" style="stroke:var(--bad)"/><text x="840" y="116" text-anchor="middle" class="h" style="fill:var(--bad)">Refuted</text><text x="840" y="134" text-anchor="middle" class="m">dropped, and remembered</text>
+      <rect x="740" y="168" width="200" height="52" rx="8" class="by"/><text x="840" y="190" text-anchor="middle" class="h ty">Unsure</text><text x="840" y="208" text-anchor="middle" class="m">asked in a dialog</text>
+    </svg>
+    </div>
+    <figcaption>A critical finding needs two separate refuters to agree; with only one, it stays unverified. Nothing gets fixed unless it was confirmed.</figcaption>
+  </figure>
+</section>
+
+<section id="runb">
+  <h2>What fixing does while you are away</h2>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 960 230" role="img" aria-label="For each approved plan: pin current behaviour with tests, write a failing test, make the smallest fix, run all checks, independent review, open a pull request. Several plans run in parallel.">
+      <defs><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/></marker></defs>
+      <rect x="28" y="42" width="928" height="86" rx="10" class="bx"/><rect x="22" y="36" width="928" height="86" rx="10" class="bx"/><rect x="16" y="30" width="928" height="86" rx="10" class="bx"/>
+      <text x="28" y="22" class="m">one approved plan = one small pull request · several run at once, each in its own copy of the code</text>
+      <g>
+        <rect x="28" y="44" width="136" height="58" rx="8" class="bc"/><text x="96" y="68" text-anchor="middle" class="h">Pin behaviour</text><text x="96" y="86" text-anchor="middle" class="m">tests of today</text>
+        <rect x="182" y="44" width="136" height="58" rx="8" class="bc"/><text x="250" y="68" text-anchor="middle" class="h">Failing test</text><text x="250" y="86" text-anchor="middle" class="m">proves the bug</text>
+        <rect x="336" y="44" width="136" height="58" rx="8" class="bc"/><text x="404" y="68" text-anchor="middle" class="h">Smallest fix</text><text x="404" y="86" text-anchor="middle" class="m">nothing extra</text>
+        <rect x="490" y="44" width="136" height="58" rx="8" class="bc"/><text x="558" y="68" text-anchor="middle" class="h">All checks</text><text x="558" y="86" text-anchor="middle" class="m">tests must pass</text>
+        <rect x="644" y="44" width="136" height="58" rx="8" class="bc"/><text x="712" y="68" text-anchor="middle" class="h">Second opinion</text><text x="712" y="86" text-anchor="middle" class="m">by another worker</text>
+        <rect x="798" y="44" width="136" height="58" rx="8" class="by"/><text x="866" y="68" text-anchor="middle" class="h">Pull request</text><text x="866" y="86" text-anchor="middle" class="m">waits for a merge</text>
+        <path d="M164,73 H180 M318,73 H334 M472,73 H488 M626,73 H642 M780,73 H796" class="ar" marker-end="url(#a5)"/>
+      </g>
+      <text x="16" y="160" class="h">Before any of this: the foundation pull request (corrected CLAUDE.md, architecture notes, audit notes).</text>
+      <text x="16" y="182" class="h">After it: a guardrails pull request, the scorecard, the report and a tracking issue.</text>
+      <text x="16" y="202" class="m">Guardrails add an automatic check for each kind of problem confirmed, so the same problem can't be reintroduced.</text>
+      <text x="16" y="220" class="m">The scorecard re-measures everything and shows a before-and-after table in the report.</text>
+    </svg>
+    </div>
+    <figcaption>"Pin behaviour" is the safety net: if a fix changes anything it shouldn't, a pinned test fails and the fix is redone.</figcaption>
+  </figure>
+</section>
+
+<style>
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.card .when{font-size:.78rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.card code,.step code,p code,figcaption code,dd code{font:13px var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+.card .do{font-size:.92rem}.card .min{font-size:.85rem;color:var(--you);font-weight:600}
+</style>
+<section id="read">
+  <h2>What to read</h2>
+  <div class="read">
+    <div class="card"><span class="when">After planning · must read</span><h3>Claude's summary and dialogs</h3><span class="do">Ten lines in the chat: what was found, the five worst problems, whether tests run, how wrong CLAUDE.md was. Then the approval dialogs.</span><span class="min">10–20 min</span></div>
+    <div class="card"><span class="when">Any time · worth opening</span><h3><code>report.html</code></h3><span class="do">One page: confirmed findings, the before-and-after scorecard, pull requests, queued fixes, pending decisions. The "after" column is a projection until the pull requests are merged. It is in <code>.claude/worktrees/repo-audit/docs/audit/</code> and travels with the foundation pull request.</span><span class="min">5 min</span></div>
+    <div class="card"><span class="when">After fixing · must read</span><h3>The tracking issue on GitHub</h3><span class="do">A checklist of every pull request to merge, which ones need an owner, what is queued and what is still undecided. It lists unfixed findings too, so everyone with access to the repo can read them.</span><span class="min">5 min</span></div>
+    <div class="card"><span class="when">Before approving · optional</span><h3><code>plans/</code></h3><span class="do">One fix plan per theme: what is wrong, which files change and how, which tests are added. Written by the strongest model so a cheaper one can carry it out.</span><span class="min">as needed</span></div>
+    <div class="card"><span class="when">After planning · optional</span><h3><code>architecture-review.md</code></h3><span class="do">Up to 7 redesign proposals covering structure, cost and speed. Nothing happens unless you approve one. Best read with whoever knows the system.</span><span class="min">20 min</span></div>
+    <div class="card"><span class="when">Per repo · optional</span><h3><code>docs/audit/policy.md</code></h3><span class="do">Copy the plugin's policy file here to change what gets fixed in this repo or which folders count as sensitive.</span><span class="min">15 min once</span></div>
+  </div>
+</section>
+
+
+<style>
+.gl-top{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#q{flex:1;min-width:220px;font:15px var(--body);padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+dl{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px}
+dl>div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+dt{font-weight:600;font-family:var(--display)}dd{margin:2px 0 0;font-size:.92rem;color:var(--muted)}
+dl>div[hidden]{display:none}
+</style>
+<section id="glossary">
+  <h2>Plain-language glossary</h2>
+  <div class="gl-top"><label for="q" class="sub">Find a term</label><input id="q" type="search" placeholder="lens, triage, worktree…" autocomplete="off"></div>
+  <dl id="gl">
+    <div><dt>Repo</dt><dd>The folder holding all your code and its full history.</dd></div>
+    <div><dt>Clone</dt><dd>A fresh, separate copy of the repo on your machine.</dd></div>
+    <div><dt>Plugin</dt><dd>An add-on for Claude Code. This one adds the <code>/repo-audit</code> commands for everyone on the team.</dd></div>
+    <div><dt>Planning</dt><dd>The first long stage. Reads everything, changes nothing, ends with proven problems and fix plans.</dd></div>
+    <div><dt>Fixing</dt><dd>The second long stage. Carries out the approved plans and opens pull requests.</dd></div>
+    <div><dt>Fix plan</dt><dd>A written recipe for one fix: files, changes and tests. Detailed enough for a cheaper model to follow.</dd></div>
+    <div><dt>Preset</dt><dd>A named choice of which model does which kind of work: balanced, quality or economy.</dd></div>
+    <div><dt>Tracking issue</dt><dd>A GitHub issue with a checklist of everything still to merge or decide.</dd></div>
+    <div><dt>Monthly re-check</dt><dd>The monthly re-check. Reviews only what changed since last time, plus two modules in depth.</dd></div>
+    <div><dt>Agent (worker)</dt><dd>One separate Claude doing one small job. A run uses dozens to hundreds.</dd></div>
+    <div><dt>Workflow</dt><dd>A script Claude writes that hands out jobs to many agents and collects the results.</dd></div>
+    <div><dt>Scanner</dt><dd>An ordinary, non-AI program that checks every file for one known kind of problem, such as leaked passwords or outdated libraries.</dd></div>
+    <div><dt>Baseline</dt><dd>A snapshot of how things stand before any change: which tests pass and how much code they cover.</dd></div>
+    <div><dt>Coverage</dt><dd>The share of your code that the tests actually run.</dd></div>
+    <div><dt>Map</dt><dd>A list of the repo's parts, how big each is, and how often it changes.</dd></div>
+    <div><dt>Slice</dt><dd>A group of 15–40 related files, small enough for one agent to read fully.</dd></div>
+    <div><dt>Hot slice</dt><dd>A slice that changes often. More changes means more chances for mistakes, so it gets the deeper review.</dd></div>
+    <div><dt>Lens</dt><dd>One question to ask of the code, such as "can someone misuse this?"</dd></div>
+    <div><dt>Reviewer</dt><dd>An agent that reads a slice through one lens and reports what it finds.</dd></div>
+    <div><dt>Reviewer per lens</dt><dd>One reviewer for each lens on a slice. The thorough setting, used on busy and risky code.</dd></div>
+    <div><dt>Grouped reviewers</dt><dd>Two reviewers on a slice, each carrying several lenses. The cheaper setting, used on quiet code.</dd></div>
+    <div><dt>Finding</dt><dd>One reported problem, with the exact file and line and a scenario in which it goes wrong.</dd></div>
+    <div><dt>Severity</dt><dd>How bad a finding is: Critical, High, Medium or Low.</dd></div>
+    <div><dt>Refutation</dt><dd>A second agent trying to prove a finding wrong. What survives is "confirmed".</dd></div>
+    <div><dt>Triage</dt><dd>Sorting findings into fix, queue or drop. A fixed script applies the policy rules.</dd></div>
+    <div><dt>Policy</dt><dd>The file of rules the plugin follows instead of asking you each time. It ships with sensible defaults.</dd></div>
+    <div><dt>Theme</dt><dd>A handful of related findings fixed together in one small pull request.</dd></div>
+    <div><dt>Class</dt><dd>A kind of problem, such as "money stored as a decimal fraction". One class can have many findings.</dd></div>
+    <div><dt>Characterisation test</dt><dd>A test that records what the code does today, so a later change that alters it gets caught.</dd></div>
+    <div><dt>Pull request (PR)</dt><dd>A proposed change waiting for someone to approve and merge it.</dd></div>
+    <div><dt>Merge</dt><dd>Accepting a pull request into the main code.</dd></div>
+    <div><dt>Worktree (working copy)</dt><dd>An extra copy of the repo's files that shares its history. The plugin makes these itself, so nothing is cloned and your own checkout is untouched.</dd></div>
+    <div><dt>CI check (guardrail)</dt><dd>An automatic test that runs on every pull request and blocks it if it fails.</dd></div>
+    <div><dt>Sensitive path</dt><dd>A folder where mistakes are costly: login, money, database changes, deployment, AI prompts.</dd></div>
+    <div><dt>needs-owner</dt><dd>The label on pull requests that touch a sensitive path. Only you merge those.</dd></div>
+    <div><dt>Architecture</dt><dd>The intended shape of the system: which part may talk to which.</dd></div>
+    <div><dt>Fable, Opus, Sonnet, Haiku</dt><dd>Claude models from most capable and costly to fastest and cheapest. The kit uses each where it pays off.</dd></div>
+    <div><dt>Usage limit</dt><dd>Your plan's allowance per five hours and per week. A run that hits it waits and continues after the reset.</dd></div>
+    <div><dt>CLAUDE.md</dt><dd>The rulebook file Claude reads at the start of every session in this repo.</dd></div>
+    <div><dt>Module card</dt><dd>A half-page summary of one part of the repo. Later runs read the card instead of re-exploring the code, which saves usage.</dd></div>
+    <div><dt>Scorecard</dt><dd>A small table of measured numbers, taken before and after, that shows whether the repo improved.</dd></div>
+    <div><dt>Dead code</dt><dd>Code nothing uses any more. Deleted only after a second agent confirms it is unused, in a pull request of its own.</dd></div>
+    <div><dt>Architecture proposal</dt><dd>A suggested redesign of part of the system. Never carried out unless you write an approval.</dd></div>
+    <div><dt>Restructure</dt><dd>An optional later command. Carries out one approved redesign proposal in small steps that don't change behaviour.</dd></div>
+    <div><dt>Code-intelligence plugin</dt><dd>An add-on that lets Claude look up where things are defined and used, instead of searching through files.</dd></div>
+    <div><dt>Prompt injection</dt><dd>Text hidden in code or data that tries to give the AI instructions. The runs are told to ignore it and report it.</dd></div>
+  </dl>
+</section>
+
+<style>
+table{border-collapse:collapse;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:.94rem}
+th,td{text-align:left;padding:10px 12px;border-top:1px solid var(--line);vertical-align:top}
+thead th{border-top:0;color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
+.tw{overflow-x:auto}
+footer{color:var(--muted);font-size:.88rem}
+</style>
+<section id="wrong">
+  <h2>What will probably go wrong, and what to do</h2>
+  <div class="tw"><table>
+    <thead><tr><th>You see</th><th>What it means</th><th>What to do</th></tr></thead>
+    <tbody>
+      <tr><td>"Usage limit reached"</td><td>The run is waiting for your allowance to reset.</td><td>Nothing. Keep the terminal open.</td></tr>
+      <tr><td>Agents failed after two waits</td><td>A run waits for a reset only twice.</td><td>Say "Continue the audit". Finished work is kept.</td></tr>
+      <tr><td>An agent is waiting for permission, or a push was refused</td><td>Auto mode does not treat a workflow's instructions as your own request, and the command was not on the pre-approved list.</td><td>Approve it. Tell the admin which command it was, so it can be added to the list.</td></tr>
+      <tr><td>"No fixes this run"</td><td>The repo has no tests yet and the first pull request was not merged.</td><td>Merge it, then say "Continue the audit".</td></tr>
+      <tr><td>"Slices wait for the next run"</td><td>The repo needs more agents than the limit allows.</td><td>Run again later, or raise "Maximum agents per run".</td></tr>
+      <tr><td>A fix is listed as "not fixed"</td><td>The second agent rejected it twice, or the plan needs an owner.</td><td>Read the reason in the report. It stays queued.</td></tr>
+      <tr><td>You cannot approve the pull requests</td><td>GitHub does not count your approval on pull requests opened under your own login.</td><td>Have the server use a separate GitHub account, or ask a teammate to approve.</td></tr>
+      <tr><td>Far more findings than you expected</td><td>Normal. Most are refuted or queued.</td><td>Look only at "confirmed".</td></tr>
+    </tbody>
+  </table></div>
+  <footer>The plugin passes Claude Code's own validator and its workflow scripts were dry-run with stand-in agents, but it has not yet been run on a real repository. Take the one-folder trial the first time: it also shows whether the pre-approved command list is complete.</footer>
+</section>
+
+
+</main>
+<script>
+document.querySelectorAll('button[data-copy]').forEach(function(b){
+  b.addEventListener('click',function(){
+    var t=document.getElementById(b.dataset.copy).textContent;
+    navigator.clipboard.writeText(t).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1500)}).catch(function(){b.textContent='Select and copy'});
+  });
+});
+var q=document.getElementById('q');
+q.addEventListener('input',function(){
+  var v=q.value.trim().toLowerCase();
+  document.querySelectorAll('#gl>div').forEach(function(d){d.hidden=v&&d.textContent.toLowerCase().indexOf(v)<0});
+});
+</script>
+</body>
+</html>

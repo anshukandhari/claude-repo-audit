@@ -26,6 +26,11 @@ To try it on one machine first, inside Claude Code:
 /plugin install repo-audit@claude-repo-audit
 ```
 
+## Guides
+
+- **[Team Guide](https://anshukandhari.github.io/claude-repo-audit/)**: a short, plain-language walkthrough for people using the plugin.
+- **[Admin Guide](https://anshukandhari.github.io/claude-repo-audit/admin-guide.html)**: install, how it works (with diagrams), models, settings and a glossary.
+
 ## Use it
 
 In the repository you want audited, open Claude Code and say **"audit this repo"**. Keep Claude Code open while it works (on a server, tmux keeps the session alive if your connection drops). Ask "how is the audit going?" at any time.
