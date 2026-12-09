@@ -244,7 +244,7 @@ Write:
    - "unverifiable": CLAUDE.md rules that could not be checked against code (${(config && config.unverifiable && config.unverifiable.length) || 0} found). One question in total: keep them all, or review them.
    - "escalate": findings whose decision is "escalate". At most 8, worst first. Any beyond 8 are NOT dropped: list them in findings.md under "Unsure, not yet asked" so the next round of decisions picks them up.
    - "architecture": one per proposal in the architecture review. Options: "Not now", "Approve". Recommendation is always "Not now" unless the proposal fixes a confirmed critical finding. Findings whose decision is "proposal" and that have needs_restructure must not be lost: add each one's id under the architecture proposal that covers it in ${OUT}/architecture-review.md; group the rest into extra proposals appended to architecture-review.md in the same format, numbered after the existing ones.
-   - "layout": if ${OUT}/DECISIONS.json already holds an item of kind "layout" (written by /repo-audit:layout), keep it exactly as it is, answer included.
+   - "layout": if ${OUT}/DECISIONS.json already holds an item of kind "layout" (written by /repo-audit:layout), keep it, but set its "answer" to null: approvals are always given again in this run's dialogs, never carried over from a file.
    - "ui": findings with needs_taste, grouped per screen. Options: "Not now", "Approve".
    At most 24 items in total.
 5. ${OUT}/DECISIONS.md: the same list, readable.

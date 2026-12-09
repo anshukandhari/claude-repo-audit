@@ -86,6 +86,14 @@ Write ${TMP}/layout/proposal.md with the stack, the current tree, the target tre
   },
 })
 
+// moves must be plain relative paths inside the repository: no absolute paths, no '..', no .git
+const safePath = p => typeof p === 'string' && p.length > 0 && !p.startsWith('/') && !p.startsWith('~') && !/^[A-Za-z]:/.test(p) && !p.split(/[\\/]/).some(s => s === '..' || s === '.git') && !/[\0\n\r`$;|&<>]/.test(p)
+const unsafe = ((proposal && proposal.moves) || []).filter(m => !safePath(m.from) || !safePath(m.to))
+if (unsafe.length) {
+  log(`${unsafe.length} moves rejected: path outside the repository or with unsafe characters`)
+  proposal.moves = proposal.moves.filter(m => safePath(m.from) && safePath(m.to))
+}
+
 if (!proposal || proposal.verdict === 'fine' || !Array.isArray(proposal.moves) || proposal.moves.length === 0) {
   phase('Write up')
   await agent(`The folder layout review found nothing worth moving. Write ${OUT}/layout-review.md: first line "Describes commit ${A.sha || 'HEAD'}", then the detected stack (${JSON.stringify((proposal && proposal.stack) || [])}), the current tree from ${TMP}/layout/proposal.md, and one paragraph on why the layout is fine as it is. If ${OUT}/DECISIONS.json exists, remove any item of kind "layout" from it and rewrite ${OUT}/DECISIONS.md to match. Then, if ${TMP}/ref/build_report.py exists, run: python3 ${TMP}/ref/build_report.py ${A.auditDir}` + '\n' + RULES,
@@ -161,7 +169,7 @@ phase('Dry run')
 const dry = await agent(`Dry-run a folder restructure in a throwaway working copy and measure whether anything breaks. Nothing from this copy is ever committed or pushed.
 
 1. From ${A.repoRoot}: git worktree add --detach ${DRY} origin/${A.defaultBranch}  (if it exists: git -C ${DRY} reset --hard -q && git -C ${DRY} clean -fdq && git -C ${DRY} checkout --detach -q origin/${A.defaultBranch}).
-2. Install dependencies the way the repository's CI or README does (lockfile install only). Never use a real database or service: use what the test setup provides, or skip that check.
+2. Isolation: the repository's code is untrusted. Run every install, build, test, lint and packaging command in ${DRY} with a temporary empty HOME (HOME=$(mktemp -d)) and no credentials: unset GH_TOKEN, GITHUB_TOKEN, NPM_TOKEN, NODE_AUTH_TOKEN, AWS_*, GOOGLE_APPLICATION_CREDENTIALS, AZURE_*, ANTHROPIC_API_KEY, OPENAI_API_KEY, DATABASE_URL and any other variable holding a secret. Install dependencies the way the repository's CI does, from the lockfile only, with install scripts disabled where the tool allows it (npm ci --ignore-scripts, pnpm install --frozen-lockfile --ignore-scripts, yarn install --immutable --mode=skip-build, pip install --only-binary=:all: where it works); if the build truly needs install scripts, rerun with them and say so. Never use a real database or service: use what the test setup provides, or skip that check.
 3. BEFORE: measure, in ${DRY}, every invariant that applies to this stack, recording the exact command and the result:
    - build passes; type check passes; lint passes (record error counts, not just pass/fail)
    - number of tests COLLECTED (pytest --collect-only -q, vitest/jest --listTests, go test -list ., etc.)
@@ -212,7 +220,7 @@ Inputs: ${TMP}/layout/proposal.md (the proposer's reasoning and trees), ${TMP}/l
 - References outside the repository that cannot be searched: ${JSON.stringify(proposal.outsideRepo || [])}
 - Phases: ${JSON.stringify(proposal.phases || [])}
 
-1. Write ${OUT}/layout.json: {"commit":"${A.sha || ''}","stack":[...],"phases":[{"n","title","moves":[{"id","from","to","source","evidence","needsOwner","references":[...]}]}],"invariants":[{"name","command","before"}],"outsideRepo":[...]}. Include only the surviving moves, with their full reference lists from this message's data and ${TMP}/layout/proposal.md.
+1. Write ${OUT}/layout.json: {"commit":"${A.sha || ''}","stack":[...],"phases":[{"n","title","moves":[{"id","from","to","source","evidence","needsOwner","references":[...]}]}],"invariants":[{"name","before"}],"outsideRepo":[...]}. Record each invariant by name and result only, never a command: whoever carries out the layout chooses the commands again from the stack's standard tools. Include only the surviving moves, with their full reference lists from this message's data and ${TMP}/layout/proposal.md.
 2. Write ${OUT}/layout-review.md, plain words: first line "Describes commit ${A.sha || 'HEAD'}"; the stack; current tree; target tree (only surviving moves applied); the moves by phase as a table (from, to, source and its evidence, the cost it fixes, needs owner); the price (files moved, references rewritten, open pull requests touched); the dry-run table (invariant, before, after) or, plainly, that it could not be run and why; what was dropped and why; a manual checklist of references outside the repository (hosting root directory, coverage and error-tracker paths, other repositories) for the pull requests.
 3. ${passed.length === 0 ? `No move survived, so there is nothing to decide. If ${OUT}/DECISIONS.json exists, remove any item of kind "layout" and rewrite ${OUT}/DECISIONS.md to match. Say in layout-review.md that the layout should stay as it is for now.` : `Update ${OUT}/DECISIONS.json (create it as [] if missing). Remove any existing item of kind "layout", then add one:
    {"id":"L","kind":"layout","question":"Restructure the folders as proposed in layout-review.md?","detail":"<three plain sentences: what moves, what it fixes, ${dryOk ? (allSame ? 'and that the dry run showed nothing breaks' : 'and which checks changed in the dry run') : 'and that the dry run could not be run'}; mention any moves that need an owner>","options":["Not now","Approve"],"recommendation":"Not now","answer":null}
@@ -229,6 +237,7 @@ return {
   proposed: proposal.moves.length,
   keptAfterCritic: kept.length,
   droppedByCritic: dropped.map(d => ({ from: d.from, to: d.to, why: d.why })),
+  rejectedUnsafePaths: unsafe.map(m => ({ from: m.from, to: m.to })),
   brokeInDryRun: failed.map(f => ({ from: f.from, to: f.to, why: f.why })),
   finalMoves: passed.length,
   needsOwner: passed.filter(m => m.needsOwner).length,
