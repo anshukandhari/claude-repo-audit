@@ -41,6 +41,8 @@ In the repository you want audited, open Claude Code and say **"audit this repo"
 | `/repo-audit:decide` | Walk through anything still waiting for a decision, in dialogs. |
 | `/repo-audit:status` or "how is the audit going?" | The progress card: stages, the current one, how much is done, time spent, rough time left. |
 | `/repo-audit:restructure <n>` | Carry out one architecture proposal you approved. |
+| `/repo-audit:layout` or "review the folder layout" | Check the folder structure against the stack's own conventions; proposes a target layout only where it pays, checked by a second agent and a dry run. Changes nothing. |
+| `/repo-audit:restructure L` | Carry out the folder layout you approved, in small pull requests. |
 
 It needs: git, the `gh` command signed in with permission to push branches and open pull requests, Python 3, and Claude Code 2.1.319 or later with dynamic workflows on. To walk away from a run, use auto mode and approve the short command list the plugin offers at the start; otherwise agents may stop and wait for permission.
 

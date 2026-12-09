@@ -107,7 +107,7 @@ code{{font-size:.82rem;word-break:break-all}}.pill{{padding:1px 8px;border-radiu
 <h2>Fix themes</h2><div class="w">{th_html}</div>
 <h2>Waiting for a decision</h2>{dec_html}
 <h2>Worst confirmed findings</h2><div class="w">{f_html}</div>
-<p class="m">Full detail: findings.md, architecture-review.md, config-review.md and the plans/ folder beside this file.</p>
+<p class="m">Full detail: findings.md, architecture-review.md, layout-review.md (if a folder layout review was run), config-review.md and the plans/ folder beside this file.</p>
 </main></body></html>"""
     with open(os.path.join(out, "report.html"), "w", encoding="utf-8") as fh:
         fh.write(page)

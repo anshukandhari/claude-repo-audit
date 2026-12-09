@@ -26,8 +26,10 @@ Nobody needs a command. In Claude Code, inside the repository, say **"audit this
 | "What is the audit waiting on?" | The pending decisions, as dialogs |
 | "Continue the audit" | Picks up where it stopped: after an interruption, after a usage limit, or for the queued fixes. No re-audit |
 | "Carry out proposal 2" | One approved architecture proposal, in small steps |
+| "Review the folder layout" | Checks the folder structure against the stack's own conventions and, only where it pays, proposes a target layout. Changes nothing |
+| "Carry out the layout proposal" | The approved folder layout, moved in small steps |
 
-The slash commands `/repo-audit:run`, `:status`, `:decide` and `:restructure` do the same.
+The slash commands `/repo-audit:run`, `:status`, `:decide`, `:layout` and `:restructure` (with a number, or `L` for the layout) do the same.
 
 The progress card looks like this:
 
@@ -68,6 +70,17 @@ It is computed from files the run has written, so it is exact about what is done
 
 Plus four whole-repo reviews: architecture (with cost and speed), CI/CD, database, dependencies.
 
+## Folder layout (on demand)
+
+Folder structure needs judging about once per repository, not on every audit, so it is a separate command: say **"review the folder layout"** (`/repo-audit:layout`). It changes nothing in the repository.
+
+1. **Propose.** The strongest model detects the stack and its versions, and proposes moves only where the current layout costs something today: tests not collected, files shipped that should not be, tool configs that miss files, two conventions for one thing. Every move cites its source: what the tooling requires, the repository's own majority convention (with counts), or the framework's official docs for the version in use. Unofficial "standard layouts" and plain "best practice" do not count. "The layout is fine" is a valid answer.
+2. **Criticise.** A second agent sees only the target tree and the moves, never the reasoning, starts from "every move is churn", re-checks each claimed cost, and searches for every reference to the moved paths itself. Moves it rejects are dropped.
+3. **Dry run.** The surviving moves are applied in a throwaway copy, and build, type check, lint, the number of tests collected, the route list, the packaged files and the migration check are compared before and after. Moves that break something are left out. If the dry run cannot be done, the result says so plainly.
+4. **Decide.** One decision, "L", default "Not now". If approved, "carry out the layout proposal" (`/repo-audit:restructure L`) moves the folders in small pull requests: moves only, never mixed with content changes; every invariant must match the baseline after each step; shims for widely imported paths; it asks first if open pull requests touch the moved paths.
+
+Paths that are behaviour, not just location (file-based routes, Django app labels, task names, dotted import strings in configs, public import paths) are marked needs-owner. Generated code is regenerated, never moved. References outside the repository (hosting settings, error trackers, other repositories) go on a checklist in each pull request. After the layout pull requests are merged, run a fresh audit before continuing queued fixes.
+
 ## Settings
 
 Change them with `/plugin configure repo-audit`.
@@ -106,7 +119,7 @@ Two rules hold in every preset: the model that checks a fix is at least as stron
 
 - Changing leaked passwords and keys at the provider.
 - Approving the corrected CLAUDE.md and the fix plans (unless approval is `policy`).
-- Approving architecture and UI proposals. Blank means no.
+- Approving architecture, UI and folder layout proposals. Blank means no.
 - Deciding whether the plugin may merge one pull request by itself. This is asked only when the repository has no working tests: the first pull request then adds a test setup, and fixes can only build on it once it is merged. If you say no, you merge it and say "continue the audit". Nothing else is ever merged automatically.
 - Merging everything else. Pull requests labelled `needs-owner` touch login, money, the database, deployment, AI prompts or the Claude config.
 - Once per repository, in GitHub: a ruleset on the main branch requiring a pull request, one approval, code-owner review and the checks the guardrails pull request lists. Until then the `needs-owner` label blocks nothing.
@@ -129,7 +142,7 @@ Confirmed findings, including unfixed critical ones, are written to `docs/audit/
 | `docs/audit/DECISIONS.json` / `.md` | What is waiting for a decision |
 | `docs/audit/findings.md` | Every confirmed finding |
 | `docs/audit/plans/` | The fix plans |
-| `docs/audit/architecture-review.md`, `ui-review.md` | Proposals |
+| `docs/audit/architecture-review.md`, `ui-review.md`, `layout-review.md` | Proposals |
 | `docs/audit/modules/` | Half-page cards per module, reused by later runs |
 | `.repo-audit/` | Scratch: scanner output, raw findings. Never committed |
 

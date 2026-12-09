@@ -45,6 +45,7 @@ A lens is one set of questions a reviewer asks of a slice of code. Read only you
 
 - Tests: risky logic with no test; tests that cannot fail; tests that hit real services; flaky patterns (sleep, time of day, order dependence).
 - Docs: comments and docs that state something the code no longer does; public functions on sensitive paths with no explanation of what they guarantee; a README whose setup steps do not work.
+- Files in a place where a tool silently misses them: a test file the test runner does not collect, a source file outside the type checker's or linter's includes. The scenario is what goes unchecked. Folder tidiness by itself is not a finding; `/repo-audit:layout` reviews the folder structure.
 - Not this lens: missing comments on obvious code; coverage percentages by themselves.
 
 ## prompts (AI prompts and model calls; only where the slice has them)

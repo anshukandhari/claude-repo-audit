@@ -20,6 +20,7 @@ The plugin follows these rules instead of asking. To change them for one reposit
 | Confirmed medium, small effort | fix |
 | Confirmed dead code | delete, in a deletion-only pull request |
 | Needs a restructure | proposal in the architecture review; never automatic |
+| Folder layout | `/repo-audit:layout`, on demand: one proposal, checked by a blind critic and a dry run; never automatic |
 | Changes how the product looks or flows | proposal; never automatic |
 | Refuter unsure | asked in a decision dialog |
 | Refuted | dropped and remembered |

@@ -91,7 +91,7 @@ Summarise in chat, at most 10 lines: findings raised and confirmed by severity; 
 
 Choose the themes to offer: from themes.json in order, skip themes already fixed (an open or merged pull request, see `prs.json` and `gh pr list --label audit --state all`), skip any that shares a file with one already chosen, skip any whose plan starts with NEEDS OWNER; stop at `pr_cap`. A theme with no file in `plans/` is fine: mark it `needsPlan: true`.
 
-If approval is `policy`: no dialogs. Answer every decision with its recommendation, except kinds `rotate`, `architecture` and `ui`, which stay unanswered. All chosen themes run. The foundation pull request is never merged automatically in this mode. Go to Step 5.
+If approval is `policy`: no dialogs. Answer every decision with its recommendation, except kinds `rotate`, `architecture`, `ui` and `layout`, which stay unanswered. All chosen themes run. The foundation pull request is never merged automatically in this mode. Go to Step 5.
 
 If approval is `ask`, run dialogs in this order, writing each answer into DECISIONS.json (`"answer"`) as it is given:
 
@@ -100,7 +100,7 @@ If approval is `ask`, run dialogs in this order, writing each answer into DECISI
 3. The corrected CLAUDE.md: three lines on what was wrong, then "Use the corrected version (Recommended)"; "Show me the differences first" (show a diff, ask again); "Keep the current one".
 4. Only if the planning result says `needsTestSetup` is true: "This repository has no working tests, so fixes cannot be checked yet. The first pull request adds a test setup, and fixes can only build on it once it is merged. Merge that one pull request automatically if its checks pass?" Options: "Yes, merge that one automatically (Recommended)"; "No, I will merge it myself and then say continue". Say plainly that this is the only thing the audit ever merges. If yes, also add the `allow_only_if_auto_merge_approved` entries from permissions.json to `settings.local.json`.
 5. The fix plans: list the chosen themes as a numbered table (id, title, severity, findings, sensitive or not). "Run these fix plans?" "All of them (Recommended)"; "Only critical and high"; "Let me pick" (multi-select, 4 per question); "None, stop after planning".
-6. Kinds `architecture` and `ui`: one question each. Blank or "Not now" means not approved. An approved architecture proposal is not carried out now: it needs the fixes merged first, then "carry out proposal <number>". Approved `ui` items join the queue of themes.
+6. Kinds `architecture`, `ui` and `layout`: one question each. Blank or "Not now" means not approved. An approved architecture or layout proposal is not carried out now: it needs the fixes merged first, then "carry out proposal <number>" or "carry out the layout proposal". Approved `ui` items join the queue of themes.
 
 Rebuild the report: `python3 AUDIT/.repo-audit/ref/build_report.py AUDIT`. If they chose none, stop and say that "continue the audit" picks it up later.
 
@@ -138,6 +138,7 @@ Tell the user, briefly:
 - if the result lists `waitingForFoundation`: no fixes were made because the repository has no tests until the foundation pull request is merged; they merge it and say "continue the audit"
 - the tracking issue link and the report path
 - what is left for them: merge the pull requests (the foundation one first), mark the listed checks as required, and say "continue the audit" for the queue.
+- only if `AUDIT/docs/audit/layout-review.md` does not exist: one line saying that "review the folder layout" checks the folder structure against the stack's own conventions, on demand.
 
 Never claim something was merged, fixed or verified unless the workflow result says so.
 

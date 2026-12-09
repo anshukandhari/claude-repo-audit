@@ -148,6 +148,8 @@ h1{font-size:clamp(2rem,5vw,3rem)}
       <tr><td>"What is the audit waiting on?"</td><td><code>/repo-audit:decide</code></td><td>Reopens the decision dialogs for anything still pending.</td></tr>
       <tr><td>"Continue the audit"</td><td><code>/repo-audit:run</code></td><td>Picks up after an interruption, a usage limit, or for queued fixes. No re-audit.</td></tr>
       <tr><td>"Carry out proposal 1"</td><td><code>/repo-audit:restructure 1</code></td><td>One redesign proposal you approved, in small steps.</td></tr>
+      <tr><td>"Review the folder layout"</td><td><code>/repo-audit:layout</code></td><td>Checks the folder structure against the stack's own conventions. Proposes moves only where they fix a real cost; a second agent attacks the proposal and a dry run checks nothing breaks. Changes nothing.</td></tr>
+      <tr><td>"Carry out the layout proposal"</td><td><code>/repo-audit:restructure L</code></td><td>The folder layout you approved, moved in small pull requests.</td></tr>
     </tbody>
   </table></div>
 </section>
