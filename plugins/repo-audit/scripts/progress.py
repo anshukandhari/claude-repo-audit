@@ -3,16 +3,16 @@
 
   progress.py <audit_dir> stage <name> [key=value ...]   record that a stage has started
   progress.py <audit_dir> show                           print the progress card
+  progress.py <audit_dir> timings                        print time per stage and the recorded totals (plain text)
 
 The card is computed from files the run has written, so it is accurate even mid-stage.
 """
-import glob, json, os, sys
+import fcntl, glob, json, os, sys
 from datetime import datetime, timezone
 
 STAGES = [
     ("questions", "Questions", "you"),
-    ("ground", "Ground work: scanners, tests, CLAUDE.md check", "claude"),
-    ("map", "Map and module cards", "claude"),
+    ("ground", "Ground work: scanners, tests, CLAUDE.md check, map", "claude"),
     ("review", "Review through the lenses", "claude"),
     ("verify", "Verify: try to disprove each finding", "claude"),
     ("plan", "Triage and fix plans", "claude"),
@@ -24,6 +24,7 @@ STAGES = [
     ("done", "Done", "you"),
 ]
 ORDER = [s[0] for s in STAGES]
+ALIASES = {"map": "ground"}  # "map" was merged into "ground"
 
 
 def now():
@@ -61,11 +62,10 @@ def progress_of(stage, d, totals):
     ex = lambda *p: 1 if os.path.exists(os.path.join(*p)) else 0
     t = lambda k: int(totals[k]) if str(totals.get(k, "")).isdigit() else None
     if stage == "ground":
-        return ex(tmp, "scans", "summary.txt") + ex(out, "baseline.md") + ex(out, "CLAUDE.corrected.md"), 3, "steps"
-    if stage == "map":
         cards = t("cards")
-        done = ex(out, "map.json") + (min(n(os.path.join(out, "modules", "*.md")), cards) if cards else 0)
-        return done, 1 + (cards or 0), "steps"
+        done = ex(tmp, "scans", "summary.txt") + ex(out, "baseline.md") + ex(out, "CLAUDE.corrected.md") + ex(out, "map.json")
+        done += min(n(os.path.join(out, "modules", "*.md")), cards) if cards else 0
+        return done, 4 + (cards or 0), "steps"
     if stage == "review":
         return n(os.path.join(tmp, "raw", "*.json")), t("reviewers"), "reviewers"
     if stage == "verify":
@@ -90,24 +90,72 @@ def progress_of(stage, d, totals):
 
 
 def set_stage(d, name, pairs):
+    name = ALIASES.get(name, name)
     path = os.path.join(d, ".repo-audit", "progress.json")
-    p = load(path, {})
-    ts = now().isoformat()
-    p.setdefault("run_started", ts)
-    stages = p.setdefault("stages", {})
-    cur = p.get("current")
-    if cur and cur != name and cur in stages and not stages[cur].get("ended"):
-        stages[cur]["ended"] = ts
-    st = stages.setdefault(name, {})
-    st.setdefault("started", ts)  # a relaunch keeps the first start time
-    st["ended"] = ts if name == "done" else None
-    if pairs:
-        st.setdefault("totals", {}).update(pairs)
-    p["current"] = name
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(p, f, indent=1)
+    with open(path + ".lock", "a") as lock:  # markers may arrive close together
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        p = load(path, {})
+        ts = now().isoformat()
+        p.setdefault("run_started", ts)
+        stages = p.setdefault("stages", {})
+        if "map" in stages:  # a card written by an older version
+            stages.setdefault("ground", stages["map"])
+            del stages["map"]
+        if ALIASES.get(p.get("current")):
+            p["current"] = ALIASES[p["current"]]
+        cur = p.get("current")
+        # naming an earlier stage again only adds totals: it must not move the run backwards
+        back = cur in ORDER and name in ORDER and ORDER.index(name) < ORDER.index(cur) and name in stages
+        if not back:
+            if cur and cur != name and cur in stages and not stages[cur].get("ended"):
+                stages[cur]["ended"] = ts
+        st = stages.setdefault(name, {})
+        st.setdefault("started", ts)  # a relaunch keeps the first start time
+        if not back:
+            st["ended"] = ts if name == "done" else None
+            p["current"] = name
+        if pairs:
+            st.setdefault("totals", {}).update(pairs)
+        tmpfile = path + ".tmp"
+        with open(tmpfile, "w", encoding="utf-8") as f:
+            json.dump(p, f, indent=1)
+        os.replace(tmpfile, path)
     print(f"stage: {name}")
+
+
+def timings(d):
+    p = load(os.path.join(d, ".repo-audit", "progress.json"), None)
+    if not p:
+        print("No audit run has been started in this repository.")
+        return
+    stages, cur, t = p.get("stages", {}), ALIASES.get(p.get("current"), p.get("current")), now()
+    stages = dict(stages)
+    if "map" in stages:
+        stages.setdefault("ground", stages["map"])
+
+    def fmt(sec):
+        sec = int(max(0, sec))
+        return f"{sec // 3600} h {sec % 3600 // 60:02d} min {sec % 60:02d} s" if sec >= 3600 else f"{sec // 60} min {sec % 60:02d} s"
+
+    t0 = parse(p.get("run_started", ""))
+    lines = ["REPO AUDIT TIMINGS", "=================="]
+    for key, label, who in STAGES:
+        st = stages.get(key)
+        if not st or key == "done":
+            continue
+        a, b = parse(st.get("started") or ""), parse(st.get("ended") or "")
+        running = b is None and key == cur
+        if a and (b or running):
+            took = fmt(((b or t) - a).total_seconds()) + (" (running)" if running else "")
+        else:
+            took = "not finished"
+        totals = ", ".join(f"{k}={v}" for k, v in sorted((st.get("totals") or {}).items()))
+        lines.append(f"{key:<11} {took:<24} {totals}")
+    if t0:
+        end = parse(stages.get("done", {}).get("ended") or "") or t
+        lines.append(f"{'total':<11} {fmt((end - t0).total_seconds())}" + ("" if cur == "done" else " (so far)"))
+    print("\n".join(lines))
 
 
 def show(d):
@@ -115,7 +163,10 @@ def show(d):
     if not p:
         print("No audit run has been started in this repository. Say \"audit this repo\" to start one.")
         return
-    stages, cur = p.get("stages", {}), p.get("current", "")
+    stages, cur = dict(p.get("stages", {})), p.get("current", "")
+    cur = ALIASES.get(cur, cur)
+    if "map" in stages:
+        stages.setdefault("ground", stages["map"])
     t0, t = parse(p.get("run_started", "")), now()
     ci = ORDER.index(cur) if cur in ORDER else -1
     lines = []
@@ -156,5 +207,7 @@ if __name__ == "__main__":
         set_stage(sys.argv[1], sys.argv[3], dict(a.split("=", 1) for a in sys.argv[4:] if "=" in a))
     elif len(sys.argv) == 3 and sys.argv[2] == "show":
         show(sys.argv[1])
+    elif len(sys.argv) == 3 and sys.argv[2] == "timings":
+        timings(sys.argv[1])
     else:
         sys.exit(__doc__)

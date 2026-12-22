@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build docs/audit/report.html from the audit's JSON files. Usage: build_report.py <audit_dir>
-One self-contained HTML file, no external resources. Missing inputs are shown as "not available"."""
+One self-contained HTML file, no external resources. Missing inputs are shown as "not available".
+Also writes docs/audit/findings.md (when findings.json exists) and docs/audit/DECISIONS.md (when DECISIONS.json exists)."""
 import html, json, os, sys
 
 
@@ -14,6 +15,81 @@ def load(path, default):
 
 def e(x):
     return html.escape("" if x is None else str(x))
+
+
+SEV = ["critical", "high", "medium", "low"]
+
+
+def where(f):
+    return f"{f.get('file') or '?'}{':' + str(f.get('line')) if f.get('line') else ''}"
+
+
+def one_line(x):
+    return " ".join(str(x or "").split())
+
+
+def write_findings_md(out, findings, decisions):
+    findings = [f for f in findings if isinstance(f, dict)]
+    sev = lambda f: SEV.index(f.get("severity")) if f.get("severity") in SEV else len(SEV)
+    asked = set()
+    for d in decisions if isinstance(decisions, list) else []:
+        if isinstance(d, dict):
+            asked.update(d.get("findingIds") or [])
+    by_sev, by_ver = {}, {}
+    for f in findings:
+        by_sev[f.get("severity", "?")] = by_sev.get(f.get("severity", "?"), 0) + 1
+        by_ver[f.get("verdict", "?")] = by_ver.get(f.get("verdict", "?"), 0) + 1
+    lines = ["# Findings", "", f"{len(findings)} findings were raised and merged.", "", "## Counts", "",
+             "By severity: " + (", ".join(f"{k} {by_sev[k]}" for k in SEV if k in by_sev) or "none"),
+             "", "By verdict: " + (", ".join(f"{k} {v}" for k, v in sorted(by_ver.items())) or "none"), ""]
+    confirmed = sorted((f for f in findings if f.get("verdict") == "confirmed"), key=lambda f: (sev(f), str(f.get("id"))))
+    lines += ["## Confirmed findings", ""]
+    if not confirmed:
+        lines += ["None.", ""]
+    for f in confirmed:
+        lines.append(f"- **{f.get('severity', '?')}** `{where(f)}` ({f.get('id')}, {f.get('lens', '')}): {one_line(f.get('claim') or f.get('class'))}")
+        if f.get("scenario"):
+            lines.append(f"  - What goes wrong: {one_line(f.get('scenario'))}")
+        if f.get("fix"):
+            lines.append(f"  - Suggested fix: {one_line(f.get('fix'))}")
+        if f.get("decision"):
+            lines.append(f"  - What happens next: {f.get('decision')}")
+    unsure = sorted((f for f in findings if f.get("decision") == "escalate" and f.get("id") not in asked), key=lambda f: (sev(f), str(f.get("id"))))
+    lines += ["", "## Unsure, not yet asked", ""]
+    if not unsure:
+        lines += ["None.", ""]
+    for f in unsure:
+        lines.append(f"- **{f.get('severity', '?')}** `{where(f)}` ({f.get('id')}): {one_line(f.get('claim') or f.get('class'))}")
+        if f.get("evidence"):
+            lines.append(f"  - Refuter's note: {one_line(f.get('evidence'))[:400]}")
+    refuted = [f for f in findings if f.get("verdict") == "refuted"]
+    lines += ["", "## Refuted", ""]
+    if not refuted:
+        lines += ["None.", ""]
+    for f in sorted(refuted, key=lambda f: (sev(f), str(f.get("id")))):
+        lines.append(f"- `{where(f)}` ({f.get('id')}): {one_line(f.get('claim') or f.get('class'))[:160]}. Why not: {one_line(f.get('evidence'))[:300] or 'no reason recorded'}")
+    with open(os.path.join(out, "findings.md"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+
+
+def write_decisions_md(out, decisions):
+    lines = ["# Decisions", "", "Things only a person can decide. Recommended answers are marked.", ""]
+    items = [d for d in decisions if isinstance(d, dict)] if isinstance(decisions, list) else []
+    if not items:
+        lines.append("Nothing is waiting for a decision.")
+    for d in items:
+        lines.append(f"## {d.get('id', '')} ({d.get('kind', '')}): {one_line(d.get('question'))}")
+        lines.append("")
+        if d.get("detail"):
+            lines += [str(d["detail"]).strip(), ""]
+        for o in d.get("options") or []:
+            lines.append(f"- {o}{'  (recommended)' if o == d.get('recommendation') else ''}")
+        if d.get("findingIds"):
+            lines.append(f"- Findings: {', '.join(str(i) for i in d['findingIds'])}")
+        lines.append(f"- Answer: {d.get('answer') if d.get('answer') else 'not answered yet'}")
+        lines.append("")
+    with open(os.path.join(out, "DECISIONS.md"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
 
 
 def main(audit_dir):
@@ -109,6 +185,10 @@ code{{font-size:.82rem;word-break:break-all}}.pill{{padding:1px 8px;border-radiu
 <h2>Worst confirmed findings</h2><div class="w">{f_html}</div>
 <p class="m">Full detail: findings.md, architecture-review.md, layout-review.md (if a folder layout review was run), config-review.md and the plans/ folder beside this file.</p>
 </main></body></html>"""
+    if os.path.exists(os.path.join(out, "findings.json")) and isinstance(findings, list):
+        write_findings_md(out, findings, decisions)
+    if os.path.exists(os.path.join(out, "DECISIONS.json")):
+        write_decisions_md(out, decisions)
     with open(os.path.join(out, "report.html"), "w", encoding="utf-8") as fh:
         fh.write(page)
     print("report written:", os.path.join(out, "report.html"))
