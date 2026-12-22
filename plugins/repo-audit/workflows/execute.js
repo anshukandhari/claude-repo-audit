@@ -72,11 +72,14 @@ const DONE = name => `When you have finished, whatever the outcome, write ${TMP}
 const PR = { type: 'object', required: ['ok'], properties: { ok: { type: 'boolean' }, pr: { type: 'string' }, note: { type: 'string' } } }
 const FOUNDATION_SCHEMA = { type: 'object', required: ['ok'], properties: { ok: { type: 'boolean' }, pr: { type: 'string' }, merged: { type: 'boolean' }, note: { type: 'string' } } }
 
+// no test suite, or an approved auto-merge of the foundation: fixes wait for the foundation
+const needsFoundation = !!(A.needsTestSetup || A.mergeFoundation)
+
 // ---------- Foundation (alongside the fixes; fixes wait for it only when they need it) ----------
 const foundationPromise = (async () => {
   if (A.foundation === false) return null
   if (done.foundation && done.foundation.pr) { log('Foundation pull request already open; not repeating it.'); return done.foundation }
-  mark('foundation')
+  if (needsFoundation) mark('foundation')
   return await run(`Open the foundation pull request from the audit working copy ${DIR}. You are the only agent that may check out or change anything in ${DIR}; other agents work in their own folders under ${WT}/.
 1. In ${DIR}: git checkout -b repo-audit/foundation-${A.date}   (the copy is on a detached commit of ${BASE}; do not check out ${A.defaultBranch}).
 2. ${A.claudeMdApproved === false ? 'The owner did NOT approve the corrected CLAUDE.md: leave CLAUDE.md and the Claude config untouched.' : `Replace CLAUDE.md with ${OUT}/CLAUDE.corrected.md and apply ${OUT}/config-changes.json to the other Claude config files.`}
@@ -90,9 +93,6 @@ ${DONE('foundation')}`, { label: 'foundation PR', phase: 'Foundation', model: M.
 })()
 
 // ---------- Themes: one chain each (plan if needed -> fix -> review -> one retry) ----------
-// no test suite, or an approved auto-merge of the foundation: fixes wait for the foundation
-const needsFoundation = !!(A.needsTestSetup || A.mergeFoundation)
-
 const chain = async t => {
   const wt = `${WT}/ra-${t.id}`
   const branch = `repo-audit/${t.id}`
@@ -170,7 +170,6 @@ const guardFlow = (async () => {
   // with no test suite there is nothing to guard until the foundation is merged: same gate as the fixes
   if (needsFoundation) await fixFlow
   if (blocked) return null
-  mark('guardrails')
   return await run(`Open the guardrails pull request.
 Set up: ${WITH_LOCK} ${GITLOCK} -- git -C ${A.repoRoot} worktree add ${WT}/ra-guardrails -b repo-audit/guardrails-${A.date} ${BASE}. Work only there; never check anything out in ${DIR} (the foundation agent uses it) or in ${A.repoRoot}.
 1. For each class in ${OUT}/classes.md that names an automatic check, add it (lint rule, semgrep rule, test, scanner step). A check that would fail on today's code gets a committed baseline and fails only on NEW violations. Prove each check works: introduce a known violation, see it fail, remove the violation.
@@ -180,6 +179,8 @@ Run the checks locally, commit, push, open the pull request against ${A.defaultB
 ${DONE('guardrails')}`, { label: 'guardrails PR', phase: 'Guardrails', model: M.review, effort: 'medium', schema: PR, stallMs: 1800000 })
 })()
 
+// guardrails runs alongside the fixes; it becomes the current stage once they are finished
+fixFlow.then(() => { if (!blocked && A.guardrails !== false) mark('guardrails') })
 const [foundation, fixed, guard] = await Promise.all([foundationPromise, fixFlow, guardFlow])
 const foundationMerged = foundationMergedRun || A.foundationAlreadyMerged === true || !!(done.foundation && done.foundation.merged)
 const waiting = blocked ? themes.filter(t => !finished(t.id)).map(t => t.id) : []
