@@ -1,6 +1,6 @@
 export const meta = {
   name: 'layout-review',
-  description: 'Repo audit, folder layout: proposes a target folder structure grounded in the stack\'s own conventions, has a blind critic attack it, and dry-runs the moves in a throwaway copy. Never changes the repository. Started by /repo-audit:layout.',
+  description: 'Internal step, never start directly. Repo audit, folder layout: proposes a target folder structure grounded in the stack\'s own conventions, has a blind critic attack it, and dry-runs the moves in a throwaway copy. Never changes the repository. Started by /repo-audit:layout.',
   phases: [
     { title: 'Propose' },
     { title: 'Criticise' },
@@ -12,7 +12,7 @@ export const meta = {
 // ---------- input ----------
 const A = args || {}
 if (!A.auditDir || !A.srcDir || !A.repoRoot || !A.models || !A.date || !A.defaultBranch) {
-  throw new Error('Start this through /repo-audit:layout, which prepares the working copies and passes the settings.')
+  throw new Error('Do not start this step directly. Tell the user to say "review the folder layout" (or type /repo-audit:layout); that prepares the working copies and passes the settings. If /repo-audit:layout is not available, check `claude plugin details repo-audit@claude-repo-audit`, update the plugin, and restart Claude Code.')
 }
 const SRC = A.srcDir                       // read-only working copy at origin/<default>
 const OUT = `${A.auditDir}/docs/audit`     // where the audit keeps its notes and decisions
