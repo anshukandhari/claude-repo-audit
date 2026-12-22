@@ -137,7 +137,7 @@ test('have skips exactly the finished items', async () => {
     baseline: { hasSuite: true, command: 't', passed: 1, failed: 0 },
     claudeMd: { wrong: 0, unverifiable: [], summary: 's' },
     map: { hasFrontend: true, modules: MODULES, slices: SLICES },
-    cards: ['auth'], raw: ['S001-COR', 'RW-ARCH'], plans: ['T01-a'],
+    cards: ['auth'], raw: ['S001-COR', 'RW-ARCH'], plans: ['T01-a'], themes: { themes: THEMES, sha: 'abc' },
   }
   const { calls, result } = await runPlan({ have, depth: 'deep' })
   const labels = calls.map(c => c.opts.label)

@@ -39,7 +39,7 @@ Read STATE if it exists and branch on its `stage`. Never wipe anything on these 
 | (no STATE) | No audit here yet | Step 1 |
 | `planning` | Planning was interrupted | Say so. Do "On every resume" below, then relaunch `/repo-audit:plan` with the args stored in STATE, unchanged except `parallel` (current "Agents at once"), `have` (the resume state) and `depth` (see below). Finished work on disk is skipped; unfinished work is done again. If the other settings now differ from the stored ones, say in one sentence that they apply to the next new audit. Then Step 4 |
 | `planned` | The plan is ready, waiting for approval | Step 4, asking only unanswered decisions |
-| `executing` | Fixing was interrupted | Say so. Do "On every resume" below, then relaunch `/repo-audit:execute` with the args stored in STATE, unchanged except `parallel` and `fixParallel` (current "Agents at once" and "Fixes at once"), `have` (the resume state), and `themes`, from which you drop every theme that already has an open or merged pull request (`prs.json`, `gh pr list --label audit --state all`), so none is opened twice. Then Step 6 |
+| `executing` | Fixing was interrupted | Say so. Do "On every resume" below, then relaunch `/repo-audit:execute` with the args stored in STATE, unchanged except `parallel` and `fixParallel` (current "Agents at once" and "Fixes at once"), `have` (the resume state), and `foundation`, `guardrails` and `foundationAlreadyMerged`, worked out again from today's pull requests with the Step 5 rules. Keep all `themes`: see "Pull requests already opened" below. Then Step 6 |
 | `done` | A run finished | See "Continuing after a finished run" |
 
 ### On every resume (planning or executing)
@@ -48,7 +48,12 @@ Saying "continue" never means "start the stage over from nothing", and it does n
 
 1. Re-copy everything in `${CLAUDE_PLUGIN_ROOT}/scripts/` and `${CLAUDE_PLUGIN_ROOT}/reference/` into `AUDIT/.repo-audit/ref/`, so a plugin update takes effect. Keep the repository's own policy: if `REPO/docs/audit/policy.md` or `AUDIT/docs/audit/policy.md` exists, copy it over `ref/policy.md` again afterwards.
 2. Run `python3 AUDIT/.repo-audit/ref/resume_state.py AUDIT SHA` (SHA from STATE) and pass its JSON output as the `have` arg.
-3. STATE args written by version 1.2.1 have no `depth`: use the current "Review depth" setting. A stored `depth` stays as it is (other changed settings apply to the next new audit).
+3. `mkdir -p AUDIT/.repo-audit/{ref,raw,verdicts,done,keep,state,jobs,scans}` (an audit started by 1.2.1 lacks some).
+4. STATE args written by version 1.2.1 have no `depth`: use the current "Review depth" setting. A stored `depth` stays as it is (other changed settings apply to the next new audit).
+
+### Pull requests already opened (executing only)
+
+Before step 2 above: for each theme, the foundation and the guardrails, check `gh pr list --label audit --state all --json number,url,headRefName,state` for an open or merged pull request from its branch (`repo-audit/<theme id>`, `repo-audit/foundation-<date>`, `repo-audit/guardrails-<date>`). Where one exists and `AUDIT/.repo-audit/done/<name>.json` is missing or has no `pr` (name: the theme id, `foundation` or `guardrails`), write it as `{"ok": true, "pr": "<url>"}`, adding `"merged": true` if merged. The workflow then skips that work, so nothing is opened twice, and still counts it in the report and the tracking issue.
 
 ## Step 1: Prepare a new audit (no questions yet)
 

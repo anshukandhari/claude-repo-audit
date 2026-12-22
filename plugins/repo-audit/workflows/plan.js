@@ -116,6 +116,7 @@ const scope = A.mode === 'since' && A.sinceSha
 
 const mapP = HAVE.map ? Promise.resolve(HAVE.map) : run(`Map this repository and split it into slices for review.
 ${scope}
+0. This map is new, so earlier findings no longer match its slices: delete ${TMP}/raw/*.json and ${TMP}/verdicts/*.json if there are any.
 1. Write ${OUT}/map.md: every top-level module with file count, lines of code, distinct authors in 12 months and commits in 6 months; sorted by commits. (Coverage is added later, in the scorecard.) The whole repo is mapped even when the review scope is narrower.
 2. Find the real folders for the sensitive paths: login and permissions; money (pricing, orders, invoices, payments, bank details); database migrations; CI/CD and deployment; AI prompts; .claude/, CLAUDE.md, REVIEW.md.
 3. Write ${OUT}/map.json: {"modules":[{"name","path","files","loc","commits6m","hot","sensitive"}],"sensitive_paths":["..."]}. "hot" is true for the top third by commits.
@@ -145,7 +146,7 @@ It writes ${TMP}/scans/by-slice/<slice id>.json. Return what it prints.`, {
 // module cards: start now, as slots free; sensitive and busy modules first
 const cardKey = n => n.replace(/[^A-Za-z0-9_.-]/g, '_')
 const allModules = map.modules || []
-const needCard = allModules.filter(m => !m.cardFresh && !haveList('cards').includes(m.name))
+const needCard = allModules.filter(m => !m.cardFresh && !haveList('cards').includes(cardKey(m.name)))
 const modules = needCard.slice().sort((a, b) => (b.sensitive ? 2 : 0) + (b.hot ? 1 : 0) - ((a.sensitive ? 2 : 0) + (a.hot ? 1 : 0))).slice(0, 60)
 if (needCard.length > modules.length) log(`${needCard.length - modules.length} module cards not written this run (limit 60): ${needCard.slice(60).map(m => m.name).join(', ')}`)
 log(`${modules.length} module cards to write, ${allModules.length - modules.length} still current or skipped`)
@@ -215,10 +216,10 @@ const notReviewed = [...new Set(dropped.map(t => t.slice.id))]
 if (wide.length > wideNow.length) log(`over the agent limit: whole-repo reviews not run: ${wide.slice(wideNow.length).map(w => w.label).join(', ')}`)
 if (dropped.length) log(`over the agent limit: ${dropped.length} reviewers not started (slices ${notReviewed.join(', ')}); they wait for the next run`)
 log(`${map.slices.length} slices, depth ${DEPTH}, ${tasksNow.length + wideNow.length} reviewers`)
-mark('review', `reviewers=${tasksNow.length + wideNow.length}`)
 
-const haveRaw = haveList('raw')
+const haveRaw = HAVE.map ? haveList('raw') : []   // a new map may slice differently: old findings do not count
 const readyP = Promise.all([scanP, claudeP, sliceP])      // reviews never start before these
+readyP.then(() => mark('review', `reviewers=${tasksNow.length + wideNow.length}`))
 const firstCardP = modules.length ? Promise.race(Object.values(cardPs)) : Promise.resolve()
 const byPrefix = {}
 
@@ -345,7 +346,7 @@ Return the number of decisions. ${saveState('decisions')}`
 }
 
 // detailed plans only for the themes that can run first; execute plans the rest when their turn comes
-const wantPlan = themes.slice(0, PR_CAP).filter(t => !haveList('plans').includes(t.id))
+const wantPlan = themes.slice(0, PR_CAP).filter(t => !(HAVE.themes && haveList('plans').includes(t.id)))
 const planNow = wantPlan.slice(0, Math.max(0, BUDGET - used - 3))
 if (themes.length > PR_CAP) log(`${themes.length - PR_CAP} themes beyond the PR cap of ${PR_CAP} get their plan when they are fixed`)
 if (planNow.length < wantPlan.length) log(`over the agent limit: no plan written for ${wantPlan.slice(planNow.length).map(t => t.id).join(', ')}`)

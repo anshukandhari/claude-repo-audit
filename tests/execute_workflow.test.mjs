@@ -157,11 +157,11 @@ await test('dead agent (null or throw) does not stop the others', async () => {
 await test('progress markers: in order, never block the work', async () => {
   const r = await exec(baseArgs({ themes: th('a') }), (label) => (label.startsWith('progress') ? { ms: 100 } : {}))
   const marks = r.labels.filter(l => l.startsWith('progress'))
-  assert.deepEqual(marks, ['progress: foundation', 'progress: fix', 'progress: guardrails', 'progress: report'])
+  assert.deepEqual(marks, ['progress: fix', 'progress: guardrails', 'progress: report'])
   // sequential: each marker ends before the next starts
   for (let i = 1; i < marks.length; i++) assert.ok(r.at(marks[i - 1], 'end') < r.at(marks[i], 'start'))
   // work did not wait for the slow first marker
-  assert.ok(r.at('fix a', 'start') < r.at('progress: foundation', 'end'))
+  assert.ok(r.at('fix a', 'start') < r.at('progress: fix', 'end'))
 })
 
 await test('prompts: lock wrapper, background waits, affected tests, full suite once, revert check, effort', async () => {
