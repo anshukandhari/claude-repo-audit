@@ -110,7 +110,7 @@ h1{font-size:clamp(2rem,5vw,3rem)}
   "claude-repo-audit": { "source": { "source": "github", "repo": "anshukandhari/claude-repo-audit" } }
 },
 "enabledPlugins": { "repo-audit@claude-repo-audit": true }</pre><button data-copy="c0">Copy</button></div>
-      <p class="note">Every teammate and every dev server then has it. Needs Claude Code 2.1.319 or later. To try it on one machine first, run <code>/plugin marketplace add anshukandhari/claude-repo-audit</code> then <code>/plugin install repo-audit@claude-repo-audit</code>. For teammates there is a shorter page: the <a href="index.html">Repo Audit Team Guide</a>.</p>
+      <p class="note">Every teammate and every dev server then has it. Needs Claude Code 2.1.334 or later. To try it on one machine first, run <code>/plugin marketplace add anshukandhari/claude-repo-audit</code> then <code>/plugin install repo-audit@claude-repo-audit</code>. For teammates there is a shorter page: the <a href="index.html">Repo Audit Team Guide</a>.</p>
     </div>
     <div class="step">
       <h3>1 · Start <span>in Claude Code, inside the repo</span></h3>
@@ -163,8 +163,7 @@ h1{font-size:clamp(2rem,5vw,3rem)}
 Time since start: 1 h 35 min
 
   [x] Questions  (2 min)
-  [x] Ground work: scanners, tests, CLAUDE.md check  (33 min)
-  [x] Map and module cards  (18 min)
+  [x] Ground work: scanners, tests, CLAUDE.md check, map  (35 min)
   [>] Review through the lenses   &lt;-- now
         [######..................] 10 of 40 reviewers (25%)
         42 min in this stage; about 2 h 06 min left in it (rough)
@@ -213,13 +212,13 @@ Time since start: 1 h 35 min
         <rect x="10" y="20" width="116" height="62" rx="8" class="bc"/><text x="68" y="46" text-anchor="middle" class="h">Scanners</text><text x="68" y="64" text-anchor="middle" class="m">+ before-scorecard</text>
         <rect x="144" y="20" width="116" height="62" rx="8" class="bc"/><text x="202" y="46" text-anchor="middle" class="h">Test baseline</text><text x="202" y="64" text-anchor="middle" class="m">what works today</text>
         <rect x="278" y="20" width="116" height="62" rx="8" class="bc"/><text x="336" y="46" text-anchor="middle" class="h">Map</text><text x="336" y="64" text-anchor="middle" class="m">+ module cards</text>
-        <rect x="412" y="20" width="116" height="62" rx="8" class="bc"/><text x="470" y="46" text-anchor="middle" class="h">Reviewers</text><text x="470" y="64" text-anchor="middle" class="m">one lens each</text>
+        <rect x="412" y="20" width="116" height="62" rx="8" class="bc"/><text x="470" y="46" text-anchor="middle" class="h">Reviewers</text><text x="470" y="64" text-anchor="middle" class="m">set by depth</text>
         <rect x="546" y="20" width="116" height="62" rx="8" class="bc"/><text x="604" y="46" text-anchor="middle" class="h">Refutation</text><text x="604" y="64" text-anchor="middle" class="m">try to disprove</text>
         <rect x="680" y="20" width="116" height="62" rx="8" class="bc"/><text x="738" y="46" text-anchor="middle" class="h">Triage</text><text x="738" y="64" text-anchor="middle" class="m">a fixed script</text>
         <rect x="814" y="20" width="136" height="62" rx="8" class="by"/><text x="882" y="46" text-anchor="middle" class="h">Plans, decisions</text><text x="882" y="64" text-anchor="middle" class="m">shown in dialogs</text>
         <path d="M126,51 H142 M260,51 H276 M394,51 H410 M528,51 H544 M662,51 H678 M796,51 H812" class="ar" marker-end="url(#a2)"/>
       </g>
-      <text x="10" y="106" class="m">Before the reviewers start it also checks CLAUDE.md against the code. It ends by writing fix plans and up to 7 redesign proposals.</text>
+      <text x="10" y="106" class="m">Scanners, tests, the CLAUDE.md check and the map run together; each module's reviewers start as soon as its card is ready. It ends by writing fix plans and up to 7 redesign proposals.</text>
       <g transform="translate(0,30)">
       <text x="10" y="126" class="h">How the pile of findings shrinks</text>
       <rect x="10" y="140" width="740" height="26" rx="4" style="fill:var(--cl);opacity:.28"/><text x="20" y="158">Raised by reviewers</text>
@@ -282,13 +281,15 @@ Time since start: 1 h 35 min
   <div class="tw"><table>
     <thead><tr><th>Other settings</th><th>Default</th><th>What it changes</th></tr></thead>
     <tbody>
-      <tr><td>Agents at once</td><td>16 (max 32)</td><td>The main speed setting. Lower is gentler on the server and reaches the usage limit later. Total usage stays the same. Above 16 needs Claude Code's own ceiling raised (<code>CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS</code>).</td></tr>
+      <tr><td>Agents at once</td><td>16 (max 32)</td><td>The main speed setting. Lower is gentler on the server and reaches the usage limit later. Total usage stays the same. Claude Code's own ceiling is 16, fewer on a machine with few CPUs; above it needs <code>CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS</code> (1 to 256, Claude Code 2.1.269 or later). Managed settings: <code>"env": { "CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS": "32" }</code>. The run checks the machine and says if the ceiling is probably lower than your setting.</td></tr>
+      <tr><td>Review depth</td><td>standard</td><td>How many reviewers share a slice's lenses: quick, standard or deep. Every depth covers every lens; fewer reviewers each carry more lenses. Busy code: 2 / 3 / one per lens. Other code: 1 / 2 / 2. Login, money and other sensitive code: 3 / one per lens / one per lens. Applies to the next new audit.</td></tr>
       <tr><td>Maximum agents per run</td><td>600 (max 950)</td><td>On a big repo, risky and busy code goes first and the rest waits for the next run.</td></tr>
       <tr><td>Fix pull requests per run</td><td>30 (max 60)</td><td>How many fix pull requests one run may open. The rest stay queued for the next run.</td></tr>
-      <tr><td>Fixes at once</td><td>3 (max 6)</td><td>Each fix runs the full test suite, and test runs take turns. Raise it only if your tests can run side by side.</td></tr>
+      <tr><td>Fixes at once</td><td>3 (max 6)</td><td>The fixer runs affected tests, the reviewer the full suite once, and full runs take turns. Raise it only if your tests can run side by side.</td></tr>
       <tr><td>Approval before fixing</td><td>ask</td><td>"policy" skips the approval dialogs and goes straight from planning to fixing.</td></tr>
     </tbody>
   </table></div>
+  <p class="note">Speed in 1.3.0: a rolling queue instead of batches, overlapping stages, parallel scanners, per-slice scan files, claims grouped per refuter, and a continued run that skips finished work on disk. Nothing is promised: only a simulation with assumed run times exists, and it is unmeasured on a real repository. Ask "how long did each stage take?" (<code>progress.py timings</code>) to compare runs. Other commands: <code>/steward</code> (you type it) keeps a pull request green until merged, <code>/schedule</code> repeats the audit on a timetable, <code>/fast</code> is faster but uses extra usage credits.</p>
   <p class="note">A stopped run that is continued keeps its starting settings, except "Agents at once" and "Fixes at once", which take your current values.</p>
 </section>
 

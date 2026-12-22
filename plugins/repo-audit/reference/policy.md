@@ -47,6 +47,14 @@ Merging anything. Changing a public API, a database schema or a major library ve
 
 Rules that hold in every preset: the model that checks a fix is at least as strong as the one that wrote it; haiku never writes a fix.
 
-## Review depth
+## Review depth (the plugin setting `review_depth`)
 
-Busy slices (top third by recent commits) and every sensitive slice: one reviewer per lens. Other slices: two reviewers that each carry several lenses.
+Every depth covers every lens of every slice; the setting only changes how many reviewers share them. Sensitive slices win over busy ones. Busy = top third by recent commits.
+
+| Slice | quick | standard (default) | deep |
+|---|---|---|---|
+| Sensitive | 3 reviewers: correctness; security; all other lenses | one reviewer per lens | one reviewer per lens |
+| Busy | 2 reviewers: [correctness, security, prompts]; [design, redundancy, quality, ui] | 3 reviewers: correctness; security; all other lenses | one reviewer per lens |
+| Other | 1 reviewer, all lenses | 2 reviewers, as for busy at quick | 2 reviewers, as for busy at quick |
+
+Fewer reviewers means each carries more lenses, so quick can miss things deep would catch. Refutation and fix review are the same at every depth.

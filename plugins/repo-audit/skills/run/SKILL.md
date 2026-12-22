@@ -8,9 +8,10 @@ argument-hint: "[folders to limit the audit to]"
 
 You are the conductor. Two workflows do the work; you prepare, ask, start them, and report. Ask every question with the AskUserQuestion tool (a dialog), never as plain text, unless that tool is unavailable. Up to 4 questions per dialog. Use plain words: the person may not be an engineer and should never need to type a command.
 
-Settings for this run (the user changes them with `/plugin configure repo-audit`):
+Settings for this run (the user changes them with `/plugin configure repo-audit`). Stage names in progress are, in order: questions, ground, review, verify, plan, approval, foundation, fix, guardrails, report, done ("map" no longer exists; it is part of "ground"):
 
 - Model preset: `${user_config.model_preset}`
+- Review depth: `${user_config.review_depth}`
 - Agents at once: `${user_config.parallel_agents}`
 - Maximum agents per run: `${user_config.max_agents}`
 - Fix pull requests per run: `${user_config.pr_cap}`
@@ -36,10 +37,18 @@ Read STATE if it exists and branch on its `stage`. Never wipe anything on these 
 | stage | What it means | Do |
 |---|---|---|
 | (no STATE) | No audit here yet | Step 1 |
-| `planning` | Planning was interrupted | Say so. Relaunch `/repo-audit:plan` with the args stored in STATE, unchanged except `parallel`, which takes the current "Agents at once" setting: finished agents are not repeated. If the other settings now differ from the stored ones, say in one sentence that they apply to the next new audit. Then Step 4 |
+| `planning` | Planning was interrupted | Say so. Do "On every resume" below, then relaunch `/repo-audit:plan` with the args stored in STATE, unchanged except `parallel` (current "Agents at once"), `have` (the resume state) and `depth` (see below). Finished work on disk is skipped; unfinished work is done again. If the other settings now differ from the stored ones, say in one sentence that they apply to the next new audit. Then Step 4 |
 | `planned` | The plan is ready, waiting for approval | Step 4, asking only unanswered decisions |
-| `executing` | Fixing was interrupted | Say so. Relaunch `/repo-audit:execute` with the args stored in STATE, unchanged except `parallel` and `fixParallel`, which take the current "Agents at once" and "Fixes at once" settings. Then Step 6 |
+| `executing` | Fixing was interrupted | Say so. Do "On every resume" below, then relaunch `/repo-audit:execute` with the args stored in STATE, unchanged except `parallel` and `fixParallel` (current "Agents at once" and "Fixes at once"), `have` (the resume state), and `themes`, from which you drop every theme that already has an open or merged pull request (`prs.json`, `gh pr list --label audit --state all`), so none is opened twice. Then Step 6 |
 | `done` | A run finished | See "Continuing after a finished run" |
+
+### On every resume (planning or executing)
+
+Saying "continue" never means "start the stage over from nothing", and it does not guarantee that every finished agent is skipped. What it really does: work already finished on disk (scanner results, test baseline, CLAUDE.md check, map, module cards, raw findings, verdicts, plans, pull requests) is found and skipped; anything unfinished is done again. Say this in one sentence.
+
+1. Re-copy everything in `${CLAUDE_PLUGIN_ROOT}/scripts/` and `${CLAUDE_PLUGIN_ROOT}/reference/` into `AUDIT/.repo-audit/ref/`, so a plugin update takes effect. Keep the repository's own policy: if `REPO/docs/audit/policy.md` or `AUDIT/docs/audit/policy.md` exists, copy it over `ref/policy.md` again afterwards.
+2. Run `python3 AUDIT/.repo-audit/ref/resume_state.py AUDIT SHA` (SHA from STATE) and pass its JSON output as the `have` arg.
+3. STATE args written by version 1.2.1 have no `depth`: use the current "Review depth" setting. A stored `depth` stays as it is (other changed settings apply to the next new audit).
 
 ## Step 1: Prepare a new audit (no questions yet)
 
@@ -47,8 +56,9 @@ Read STATE if it exists and branch on its `stage`. Never wipe anything on these 
 2. If AUDIT already exists, save what must survive: copy `AUDIT/docs/audit/history.md`, `metrics.before.json`, `policy.md` and `modules/` (those that exist) into `AUDIT/.repo-audit/keep/`.
 3. Create or refresh AUDIT: `git worktree add --detach AUDIT origin/<default>`, or if it exists `git -C AUDIT checkout --detach origin/<default>`.
 4. Keep the working copies out of git without editing .gitignore: append `.claude/worktrees/` and `.repo-audit/` to `REPO/.git/info/exclude` if missing.
-5. `mkdir -p AUDIT/.repo-audit/{ref,raw,verdicts,done,keep} AUDIT/docs/audit`. Empty `raw/`, `verdicts/` and `done/`, and delete `AUDIT/.repo-audit/progress.json`. Copy everything in `${CLAUDE_PLUGIN_ROOT}/scripts/` and `${CLAUDE_PLUGIN_ROOT}/reference/` into `AUDIT/.repo-audit/ref/`. If the repository has its own `docs/audit/policy.md`, copy it over `ref/policy.md`.
+5. `mkdir -p AUDIT/.repo-audit/{ref,raw,verdicts,done,keep,state,jobs,scans} AUDIT/docs/audit`. Empty `raw/`, `verdicts/`, `done/`, `state/` and `jobs/`, and delete `AUDIT/.repo-audit/progress.json`. Copy everything in `${CLAUDE_PLUGIN_ROOT}/scripts/` and `${CLAUDE_PLUGIN_ROOT}/reference/` into `AUDIT/.repo-audit/ref/`. If the repository has its own `docs/audit/policy.md`, copy it over `ref/policy.md`.
 6. Restore from `keep/` any of history.md, metrics.before.json, policy.md and modules/ that `AUDIT/docs/audit/` now lacks. This is what keeps the "before" scorecard and the module cards when earlier audit notes were never merged.
+6b. Check the machine, in one line of output at most: `claude --version` and the CPU count (`nproc`, or `sysctl -n hw.ncpu` on macOS). Claude Code allows 16 agents at once, fewer on machines with few CPUs, unless the environment variable `CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS` (1 to 256; needs Claude Code 2.1.269 or later) is set. If the "Agents at once" setting is above what this machine probably allows (16 or fewer on a small machine, and the variable is not set), say so in one line, name the variable, and carry on. Do not stop. If the version is below 2.1.334, say that this plugin needs 2.1.334 or later and to update first.
 7. SHA = `git -C AUDIT rev-parse --short HEAD`. DATE = `date +%F`. Note the last audited commit from history.md, if any.
 8. stage: questions
 
@@ -68,6 +78,8 @@ Build the args:
 ```
 { auditDir: AUDIT, repoRoot: REPO, defaultBranch: <default>, date: DATE, sha: SHA,
   models: { deep, verify, review, mech },      // from the preset table
+  depth: "quick" | "standard" | "deep",        // the Review depth setting
+  have: <resume_state.py output, only when resuming>,
   parallel: <agents at once>, maxAgents: <maximum agents>, prCap: <pull requests per run>,
   mode: "full" | "since", sinceSha: <last audited commit, when mode is since>,
   paths: [folders] or omitted, uiUrl: UI_URL or omitted }
@@ -111,6 +123,7 @@ Build the args:
 ```
 { auditDir: AUDIT, repoRoot: REPO, defaultBranch: <default>, date: DATE,
   models: { deep, verify, review, mech }, parallel: <agents at once>, fixParallel: <fixes at once>,
+  have: <resume_state.py output, only when resuming>,
   themes: [ { id, title, sensitive, deletionOnly, needsPlan } for each approved theme ],
   queued: [ ids of fix themes not run this time ],
   owners: <the owners answer, or omitted>,
@@ -124,7 +137,7 @@ Build the args:
 
 Write them into STATE with stage `executing`, then run the workflow `/repo-audit:execute` with them.
 
-Tell the user: fixes are being written test-first in separate working copies, three at a time; a second agent checks each one; nothing is merged except the one pull request they approved, if any.
+Tell the user: fixes are being written test-first in separate working copies, "Fixes at once" at a time (three by default); a second agent checks each one; nothing is merged except the one pull request they approved, if any.
 
 ## Step 6: Report
 

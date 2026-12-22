@@ -44,6 +44,8 @@ In the repository you want audited, open Claude Code and say **"audit this repo"
 | `/repo-audit:layout` or "review the folder layout" | Check the folder structure against the stack's own conventions; proposes a target layout only where it pays, checked by a second agent and a dry run. Changes nothing. |
 | `/repo-audit:restructure L` | Carry out the folder layout you approved, in small pull requests. |
 
-It needs: git, the `gh` command signed in with permission to push branches and open pull requests, Python 3, and Claude Code 2.1.319 or later with dynamic workflows on. To walk away from a run, use auto mode and approve the short command list the plugin offers at the start; otherwise agents may stop and wait for permission.
+It needs: git, the `gh` command signed in with permission to push branches and open pull requests, Python 3, and Claude Code 2.1.334 or later with dynamic workflows on. To walk away from a run, use auto mode and approve the short command list the plugin offers at the start; otherwise agents may stop and wait for permission.
+
+The plugin has a **Review depth** setting (`quick`, `standard` default, `deep`). On a machine with few CPUs, Claude Code allows fewer than 16 agents at once; to allow more, put `{ "env": { "CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS": "32" } }` in the managed settings. After the pull requests open, `/steward` (typed by you) can keep one green, `/schedule` can repeat the audit, and `/fast` is faster but costs extra usage credits. No speed-up is claimed: it is unmeasured on a real repository.
 
 See `plugins/repo-audit/README.md` for how it works, the settings and the model guide.
