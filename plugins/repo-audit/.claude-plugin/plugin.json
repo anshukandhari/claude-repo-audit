@@ -1,7 +1,7 @@
 {
   "name": "repo-audit",
   "displayName": "Repo Audit",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "description": "Audit a whole repository through seven lenses, verify every finding, plan the fixes, then fix them test-first and open pull requests. Start with /repo-audit:run",
   "author": {
     "name": "Anshu Kandhari"
@@ -18,10 +18,21 @@
       ],
       "default": "balanced"
     },
+    "review_depth": {
+      "type": "string",
+      "title": "Review depth",
+      "description": "quick: fewest reviewers per slice, each carrying several lenses. standard: busy code gets three reviewers, other code two. deep: one reviewer per lens on busy and sensitive code. Every depth covers every lens; sensitive code always gets extra attention. A new value applies to the next new audit.",
+      "options": [
+        "quick",
+        "standard",
+        "deep"
+      ],
+      "default": "standard"
+    },
     "parallel_agents": {
       "type": "number",
       "title": "Agents at once",
-      "description": "How many agents run at the same time. Claude Code itself allows 16 at once unless CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS is raised, so values above 16 only help after raising it. Lower is gentler on the machine and reaches the usage limit later. Total usage is the same. A new value also applies when a stopped run is continued.",
+      "description": "How many agents run at the same time. Claude Code itself allows 16 at once (fewer on machines with few CPUs) unless CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS is raised, so values above that only help after raising it. Lower is gentler on the machine and reaches the usage limit later. Total usage is the same. A new value also applies when a stopped run is continued.",
       "default": 16,
       "min": 1,
       "max": 32
@@ -45,7 +56,7 @@
     "fix_parallel": {
       "type": "number",
       "title": "Fixes at once",
-      "description": "How many fixes run at the same time in the fixing stage. Each fix runs the full test suite; raise it only if your tests can run side by side (no shared local database or fixed ports). A new value also applies when a stopped run is continued.",
+      "description": "How many fixes run at the same time in the fixing stage. Each fix is reviewed with the full test suite; raise it only if your tests can run side by side (no shared local database or fixed ports). A new value also applies when a stopped run is continued.",
       "default": 3,
       "min": 1,
       "max": 6

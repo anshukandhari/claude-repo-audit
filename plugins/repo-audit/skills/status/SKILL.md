@@ -13,6 +13,7 @@ Read-only. Works while a workflow is running.
    - queued fix themes: themes in `docs/audit/themes.json` with no pull request in `prs.json`
    - decisions waiting: unanswered items in `docs/audit/DECISIONS.json`, by kind
    - if a workflow is running: `/workflows` shows each agent live
-3. End with the single most useful next step, in plain words.
+3. If the user asks where the time went or for timings, run `python3 AUDIT/.repo-audit/ref/progress.py AUDIT timings` and show its plain-text output exactly as printed, in a code block. Offer it in one line when the audit is done.
+4. End with the single most useful next step, in plain words.
 
 The time left is a rough estimate for the current stage only. Say so if the user asks for a total: later stages cannot be sized until they start.

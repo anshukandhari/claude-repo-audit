@@ -2,7 +2,7 @@
 
 Audits a whole repository through seven lenses, has a second agent try to disprove every finding, plans the fixes, and after one approval fixes them test-first and opens pull requests. It never merges anything and never touches your own checkout: it works in separate working copies under `.claude/worktrees/`.
 
-Install in one step (Claude Code 2.1.275 or later):
+Install in one step (Claude Code 2.1.334 or later):
 
 ```
 /plugin install repo-audit --marketplace anshukandhari/claude-repo-audit
@@ -11,7 +11,7 @@ Install in one step (Claude Code 2.1.275 or later):
 ## The run
 
 1. **Questions** (2 minutes, dialogs): scope, whether to review the screens in a browser.
-2. **Planning** (hours, unattended, read-only): scanners, test baseline, CLAUDE.md check, map and module cards, lens reviews, blind refutation, triage by fixed rules, fix plans, scorecard, report.
+2. **Planning** (hours, unattended, read-only): scanners, test baseline, CLAUDE.md check and map (run together), module cards, lens reviews (a module's reviews start as soon as its card is ready), blind refutation, triage by fixed rules, fix plans, scorecard, report.
 3. **Approval** (dialogs): leaked keys, the corrected CLAUDE.md, which fix plans to run, architecture and UI proposals.
 4. **Fixing** (hours, unattended): each approved plan in its own working copy: tests that pin today's behaviour, a failing test per bug, the smallest fix, full checks, review by a second agent, pull request. Then a guardrails pull request, the before/after scorecard, the report and a tracking issue.
 
@@ -39,8 +39,7 @@ REPO AUDIT PROGRESS
 Time since start: 1 h 35 min
 
   [x] Questions  (2 min)
-  [x] Ground work: scanners, tests, CLAUDE.md check  (33 min)
-  [x] Map and module cards  (18 min)
+  [x] Ground work: scanners, tests, CLAUDE.md check, map  (35 min)
   [>] Review through the lenses   <-- now
         [######..................] 10 of 40 reviewers (25%)
         42 min in this stage; about 2 h 06 min left in it (rough)
@@ -88,15 +87,43 @@ Change them with `/plugin configure repo-audit`.
 | Setting | Default | Meaning |
 |---|---|---|
 | Model preset | balanced | Which models do which work (below) |
+| Review depth | standard | How many reviewers share each slice's lenses: `quick`, `standard` or `deep` (table below). Every depth covers every lens; applies to the next new audit |
 | Agents at once | 16 (max 32) | The main speed setting. Lower is gentler on the machine and reaches the usage limit later. Total usage is the same |
 | Maximum agents per run | 600 | If the repo needs more, risky and busy code goes first and the rest waits. Raise it (up to 950) for large repos |
 | Fix pull requests per run | 30 (max 60) | The rest stay queued; run again after merging |
-| Fixes at once | 3 (max 6) | Fixes running at the same time. Each runs the full test suite, so raise it only if your tests can run side by side |
+| Fixes at once | 3 (max 6) | Fixes running at the same time. The fixer runs only the affected tests; the reviewer runs the full suite once. Raise it only if your tests can run side by side |
 | Approval before fixing | ask | `policy` skips the approval dialogs and follows the policy rules |
 
-Claude Code has its own ceiling on agents at once (16, or fewer on a small machine). Values above 16 only help after raising that ceiling with `CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS`.
+Claude Code has its own ceiling on agents at once: 16, or fewer on a machine with few CPUs. Values above it only help after raising that ceiling with the environment variable `CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS` (1 to 256, Claude Code 2.1.269 or later). Managed settings line, so every machine gets it:
+
+```json
+{ "env": { "CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS": "32" } }
+```
+
+At the start of a run the plugin checks the machine's CPU count and says in one line if the ceiling is probably below your "Agents at once" setting.
 
 When a stopped run is continued, it keeps the settings it started with, except "Agents at once" and "Fixes at once", which take your current values. Other changes apply to the next new audit.
+
+### Review depth
+
+| Reviewers per slice | quick | standard (default) | deep |
+|---|---|---|---|
+| Sensitive code | 3 | one per lens | one per lens |
+| Busy code (top third by recent commits) | 2 | 3 | one per lens |
+| Other code | 1 | 2 | 2 |
+
+All lenses are covered at every depth; fewer reviewers carry more lenses each. Refutation and fix review do not change.
+
+## What changed in 1.3.0 (speed)
+
+- Work no longer waits in batches for the slowest agent: a rolling queue starts the next agent as soon as a slot frees.
+- Scanners, the test baseline, the CLAUDE.md check and the map run together; a module's reviews start as soon as its card is ready. Scanners themselves run in parallel.
+- Reviewers read only their own slice's scanner findings and return a count; refuters get several claims from the same file at once (critical findings still get two independent refuters).
+- Fix plans, fixing and review run as one chain per theme; the fixer runs affected tests only.
+- A continued run finds finished work on disk and skips it, also after a restart.
+- `progress.py <audit> timings` (ask "how long did each stage take?") prints time per stage to compare runs.
+
+No speed-up is promised. Only a simulation with assumed run times exists; it has not been measured on a real repository.
 
 ## Model guide
 
@@ -130,6 +157,12 @@ Auto mode alone may not be enough. Claude Code does not treat a workflow's instr
 
 Fixes run three at a time by default ("Fixes at once"), and full test runs take turns, so working copies do not fight over one local database or port.
 
+## Other Claude Code commands that fit
+
+- `/steward`: after the pull requests are open, type it on a fix branch to have Claude keep that pull request green (conflicts, failing checks, review comments) until merged. Only you can start it; the plugin cannot. It never merges.
+- `/schedule`: run "what changed since the last audit" on a timetable as a cloud scheduled task.
+- `/fast`: faster output at a higher price, billed as extra usage credits. Does not change how many agents run.
+
 ## What everyone on the repository can read
 
 Confirmed findings, including unfixed critical ones, are written to `docs/audit/findings.md` and the tracking issue. Anyone with access to the repository can read them. This is deliberate; if that ever changes, restrict the issue and keep `docs/audit/` out of the foundation pull request.
@@ -157,7 +190,7 @@ Copy `reference/policy.md` to `docs/audit/policy.md` in a repository to change w
 - A workflow cannot ask questions mid-run. All questions come before planning and between planning and fixing.
 - A run waits for a usage-limit reset at most twice, and only in an interactive terminal session or a local desktop session. After that, say "continue the audit"; finished agents are not repeated.
 - The "after" scorecard is a projection: it is measured with the fix branches combined locally, before anything is merged.
-- Agents run in batches, and a batch waits for its slowest agent. This costs some time, not usage, and keeps an interrupted run resumable.
+- Continuing skips only work that is finished and saved on disk; an agent that was mid-way starts again.
 - Planning runs the repository's own tests. Use a machine that cannot reach production data.
 - The CLAUDE.md protection before the corrected file is merged is an instruction to the agents, not a hard block.
 - Findings over the agent limit stay unverified and are never fixed; raise the limit or audit in parts. A critical finding needs two refuters to agree.
